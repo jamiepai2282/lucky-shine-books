@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>公司記帳簿</title>
+<meta name="theme-color" content="#111214">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="記帳簿">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111214,#f1f2f3);--mut:light-dark(#5b5f66,#a2a6ad);--line:light-dark(#d3d5d9,#34373c);--soft:light-dark(#f3f3f4,#26292d);--acc:#ff4f00;--acci:light-dark(#c03b00,#ff7c40);--in:light-dark(#0a7a44,#3fcf8b);--f:Geist,"Noto Sans TC",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip;padding-bottom:96px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:70px;resize:vertical}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 14px;font-weight:500}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{background:transparent;border-color:transparent;color:var(--mut)}
+button.danger{color:#d22;border-color:light-dark(#f0c4c4,#5a2a2a);background:transparent}
+button:disabled{opacity:.5;cursor:default}
+label{display:block;font-size:14px;color:var(--mut)}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:600}
+small{color:var(--mut);font-size:13px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.num{font-family:Geist,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header.top{background:#111214;color:#f1f2f3}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:14px}
+header.top h1{font-size:18px}
+#sync{font-size:13px;color:#a2a6ad}
+.hero{background:#111214;color:#f1f2f3;padding:8px 0 26px}
+.hero .lab{font-size:14px;color:#a2a6ad}
+.hero .net{font-size:clamp(36px,8vw,52px);font-weight:600;line-height:1.05;margin:4px 0 14px}
+.scale{height:14px;border-radius:7px;background:#2b2e33;display:flex;overflow:hidden}
+.scale i{display:block;height:100%}
+.scale .si{background:#3fcf8b}.scale .se{background:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:12px}
+.legend div{font-size:14px;color:#a2a6ad}.legend b{display:block;font-size:20px;color:#f1f2f3;font-weight:500}
+.legend .k{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:6px}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+nav.tabs a{flex:none;padding:12px 14px;color:var(--mut);text-decoration:none;font-weight:500;border-bottom:3px solid transparent;min-height:44px}
+nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+main{padding-top:16px}
+.view[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.bar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar input{grid-column:1/-1}}
+.month{margin:18px 0 6px;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.month b{color:var(--ink);font-weight:600}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 14px;font-weight:400}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--soft)}
+.row .d{color:var(--mut);font-size:14px}
+.row .m b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .a{text-align:end;font-weight:500;white-space:nowrap}
+.row .a small{display:block;font-weight:400}
+.in{color:var(--in)}.tr{color:var(--mut)}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:20px;background:var(--soft);color:var(--mut);margin-inline-start:4px;vertical-align:1px}
+.tag.miss{background:light-dark(#ffe6da,#3a1f12);color:var(--acci)}
+.empty{padding:28px 16px;text-align:center;color:var(--mut)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:8;display:flex;gap:8px}
+.fab button{box-shadow:0 6px 20px rgba(0,0,0,.25);min-height:52px;padding:0 18px;font-size:16px;display:flex;align-items:center;gap:8px}
+.fab svg{width:20px;height:20px}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 24px}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
+.sheet header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheet h2{font-size:22px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:14px}
+.seg button{border:0;background:transparent}
+.seg button[aria-pressed=true]{background:#111214;color:#fff}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:#f1f2f3;color:#111}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{background:#f1f2f3;color:#111}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.grid .full{grid-column:1/-1}
+.att{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+.att .btns{display:flex;flex-wrap:wrap;gap:8px}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;cursor:pointer}
+.filebtn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.filebtn svg{width:18px;height:18px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.th{position:relative;width:76px;height:76px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut);text-align:center;padding:0}
+.th img{width:100%;height:100%;object-fit:cover}
+.th .x{position:absolute;top:2px;right:2px;min-height:0;width:24px;height:24px;padding:0;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:14px;line-height:24px}
+.msg{font-size:14px;color:var(--mut);margin:8px 0 0}
+.msg.err{color:#d22}
+.hkd{font-size:14px;color:var(--mut);margin-top:4px}
+.actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.actions .r{display:flex;gap:10px;margin-inline-start:auto}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start;font-weight:400}
+th{color:var(--mut);font-size:14px}
+td.n,th.n{text-align:end;white-space:nowrap}
+tr.tot td{font-weight:600;border-bottom:2px solid var(--ink)}
+tr.sec td{padding-top:16px;font-weight:600;border-bottom:0}
+.big{font-size:28px;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpis small{display:block}
+.mrow{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.mrow .bars i{display:block;height:9px;border-radius:5px;margin:2px 0}
+.exp{display:flex;flex-wrap:wrap;gap:8px}
+.note{font-size:14px;color:var(--mut)}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.doc:last-child{border-bottom:0}
+.doc a{color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.crow{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto auto;gap:8px;align-items:center;margin:6px 0}.crow .cnt{font-size:13px;color:var(--mut);white-space:nowrap}.crow label{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}.crow label input{width:20px;height:20px;min-height:0;margin:0}.ch{font-size:16px;margin:18px 0 6px}
+.lb img{max-width:100%;max-height:80vh;display:block;margin:0 auto;border-radius:8px}
+.banner{background:light-dark(#fff1ea,#2c1a10);border:1px solid light-dark(#ffc9b0,#5b3320);color:var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:15px}
+.banner[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(20px);opacity:.6}}}
+@media(max-width:600px){table{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><h1 id="cname">公司記帳簿</h1><span><span id="sync">連線中…</span> <button id="logout" class="ghost" hidden style="color:#a2a6ad;min-height:32px;padding:4px 8px">登出</button></span></div></header>
+<section class="hero"><div class="wrap">
+  <div class="lab" id="hlab">成立至今 · 淨額（港幣）</div>
+  <div class="net num" id="hnet">HK$ 0.00</div>
+  <div class="scale" aria-hidden="true"><i class="si" id="hsi" style="width:0"></i><i class="se" id="hse" style="width:0"></i></div>
+  <div class="legend">
+    <div><span class="k" style="background:#3fcf8b"></span>收入<b class="num" id="hin">0.00</b></div>
+    <div><span class="k" style="background:var(--acc)"></span>支出<b class="num" id="hex">0.00</b></div>
+    <div>本月淨額<b class="num" id="hmon">0.00</b></div>
+    <div>缺單據<b class="num" id="hmiss">0</b></div>
+  </div>
+</div></section>
+<nav class="tabs"><div class="wrap">
+  <a href="#book" data-t="book">記帳</a>
+  <a href="#files" data-t="files">公司文件</a>
+  <a href="#report" data-t="report">報表</a>
+  <a href="#setup" data-t="setup">公司資料</a>
+</div></nav>
+<main class="wrap">
+  <div class="banner" id="warn" hidden></div>
+
+  <section class="view" id="v-book">
+    <div class="bar">
+      <input id="fq" type="search" placeholder="搜尋對方、說明、編號" aria-label="搜尋">
+      <select id="ft" aria-label="類型"><option value="all">全部類型</option><option value="income">收入</option><option value="expense">支出</option><option value="transfer">資金往來</option><option value="miss">缺單據</option><option value="director">董事代付</option></select>
+      <select id="fm" aria-label="月份"><option value="">全部月份</option></select>
+    </div>
+    <div id="book"></div>
+  </section>
+
+  <section class="view" id="v-files" hidden>
+    <div class="card">
+      <h2 style="font-size:20px;margin-bottom:6px">上傳公司文件</h2>
+      <p class="note" style="margin-top:0">例如公司註冊證明書、商業登記證、銀行月結單、合約。會計師做帳時都需要。</p>
+      <div class="grid">
+        <label>文件類型<select id="dk"></select></label>
+        <label>文件日期<input id="dd" type="date"></label>
+        <label class="full">備註<input id="dn" type="text" placeholder="例如：滙豐 2026年1月月結單"></label>
+      </div>
+      <div class="btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <label class="filebtn pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 20h16"/></svg>選擇檔案上傳<input id="dfile" type="file" multiple accept="image/*,application/pdf,.xlsx,.xls,.csv,.doc,.docx,.txt"></label>
+        <label class="filebtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍照<input id="dcam" type="file" accept="image/*" capture="environment"></label>
+      </div>
+      <p class="msg" id="dmsg"></p>
+    </div>
+    <div id="docs"></div>
+  </section>
+
+  <section class="view" id="v-report" hidden>
+    <div class="card">
+      <div class="grid">
+        <label class="full">報表期間<select id="rp">
+          <option value="all">成立至今</option>
+          <option value="first">首個會計期間</option>
+          <option value="year">今個曆年</option>
+          <option value="lastm">上個月</option>
+          <option value="thism">本月</option>
+          <option value="custom">自訂日期</option>
+        </select></label>
+        <label>由<input id="rf" type="date"></label>
+        <label>至<input id="rt" type="date"></label>
+      </div>
+      <p class="note" id="rpn"></p>
+    </div>
+    <div id="rep"></div>
+    <div class="card">
+      <h2 style="font-size:20px;margin-bottom:6px">交給會計師</h2>
+      <p class="note" style="margin-top:0">Excel 報表包括摘要、明細、收入、支出、月度、董事代付和文件清單。全套 ZIP 另外附上所有單據相片和公司文件，檔名以帳目編號開頭，方便對單。</p>
+      <div class="exp" id="exbtns">
+        <button class="pri" id="xx">下載 Excel 報表</button>
+        <button id="xz">下載全套 ZIP（報表＋單據＋文件）</button>
+        <button id="xc">下載 CSV 明細</button>
+        <button id="xt">複製摘要文字</button>
+      </div>
+      <p class="msg" id="xmsg"></p>
+    </div>
+  </section>
+
+  <section class="view" id="v-setup" hidden>
+    <form class="card" id="sf">
+      <h2 style="font-size:20px;margin-bottom:12px">公司資料</h2>
+      <div class="grid">
+        <label class="full">公司名稱<input id="sn" type="text" placeholder="例如：XXX Limited 有限公司"></label>
+        <label>商業登記號碼<input id="sb" type="text" inputmode="numeric"></label>
+        <label>公司註冊編號 (CR No.)<input id="sc" type="text"></label>
+        <label>成立日期<input id="si" type="date"></label>
+        <label>首個年結日<input id="sy" type="date"></label>
+        <label class="full">會計師 / 聯絡備註<input id="sa" type="text"></label>
+      </div>
+      <p class="note">首個會計期間由成立日開始，最長可達 18 個月。年結日請和會計師確認後填上，報表的「首個會計期間」就會按此計算。</p>
+      <div class="actions"><span class="msg" id="smsg"></span><div class="r"><button class="pri" type="submit">儲存</button></div></div>
+    </form>
+    <div class="card" id="catcard">
+      <h2 style="font-size:20px;margin-bottom:6px">會計科目</h2>
+      <p class="note" style="margin-top:0">記帳時揀的類別就是會計科目。你可以改名、改編號、新增或刪除，例如照會計師給你的科目表設定。改名會自動更新已記的帳目；已有帳目使用的科目不能刪除。剔選「資本」的支出科目（例如固定資產）不計入損益。</p>
+      <div id="cated"></div>
+      <div class="actions"><button type="button" class="ghost" id="catreset">還原預設科目</button><div class="r"><span class="msg" id="cmsg"></span><button type="button" class="pri" id="catsave">儲存科目</button></div></div>
+    </div>
+    <div class="card note">
+      資料存放在你自己的 Supabase 雲端資料庫，只有用你的帳戶登入才能看到。手機和電腦會自動同步（切換回 APP 時會更新）。單據相片會自動壓縮後儲存。帳目金額一律另計港幣，外幣請填匯率。
+    </div>
+  </section>
+</main>
+
+<div class="fab" id="fab">
+  <button class="pri" id="addcam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍單記帳</button>
+  <button id="add" style="background:#111214;color:#fff;border-color:#111214">＋ 記一筆</button>
+</div>
+
+<div class="ov" id="ed" hidden>
+  <form class="sheet" id="edf" novalidate>
+    <header><h2 id="edt">記一筆</h2><button type="button" class="ghost" id="edx">關閉</button></header>
+    <div class="seg" id="etype" role="group" aria-label="類型">
+      <button type="button" data-v="expense">支出</button>
+      <button type="button" data-v="income">收入</button>
+      <button type="button" data-v="transfer">資金往來</button>
+    </div>
+    <div class="att">
+      <div class="btns">
+        <label class="filebtn pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍單據<input id="ecam" type="file" accept="image/*" capture="environment"></label>
+        <label class="filebtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 20h16"/></svg>上傳檔案<input id="efile" type="file" multiple accept="image/*,application/pdf"></label>
+        <button type="button" id="eai" hidden>AI 讀取單據</button>
+      </div>
+      <div class="thumbs" id="ethumbs"></div>
+      <p class="msg" id="emsg">附上單據相片或 PDF。可一次上傳多張。</p>
+    </div>
+    <div class="grid">
+      <label>日期<input id="edate" type="date" required></label>
+      <label>會計科目<select id="ecat"></select></label>
+      <label>金額<input id="eamt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></label>
+      <label>貨幣<select id="ecur"></select></label>
+      <label id="eratel" hidden>匯率（1 外幣 = ? 港幣）<input id="erate" type="number" inputmode="decimal" step="0.0001" min="0"></label>
+      <div class="hkd full" id="ehkd"></div>
+      <label class="full" id="epartyl">對方（客戶 / 供應商）<input id="eparty" type="text" autocomplete="off" list="parties"></label>
+      <label class="full">說明<input id="edesc" type="text" placeholder="例如：1月份辦公室租金"></label>
+      <label id="emethl">付款方式<select id="emeth"></select></label>
+      <label>發票 / 單據號碼<input id="eref" type="text"></label>
+      <label class="full">備註<textarea id="enote" rows="2"></textarea></label>
+    </div>
+    <datalist id="parties"></datalist>
+    <p class="msg" id="esave"></p>
+    <div class="actions">
+      <button type="button" class="danger" id="edel" hidden>刪除</button>
+      <div class="r"><button type="button" id="edc">取消</button><button type="submit" class="pri" id="eok">儲存</button></div>
+    </div>
+  </form>
+</div>
+
+<div class="ov" id="ask" hidden><div class="sheet" style="max-width:420px">
+  <p id="askm" style="font-size:17px;margin:4px 0 18px"></p>
+  <div class="actions"><div class="r"><button id="askn">取消</button><button class="pri" id="asky">確定</button></div></div>
+</div></div>
+
+<div class="ov lb" id="lb" hidden><div class="sheet" style="max-width:900px">
+  <header><span id="lbn" class="note"></span><button type="button" class="ghost" id="lbx">關閉</button></header>
+  <div id="lbc"></div>
+</div></div>
+
+<div class="ov" id="login" hidden><form class="sheet" id="lf" style="max-width:420px" novalidate>
+  <h2 style="margin-bottom:6px">登入記帳簿</h2>
+  <p class="note" style="margin-top:0">每部手機或電腦只需登入一次，之後會自動記住。</p>
+  <div id="lcfg" hidden class="grid" style="grid-template-columns:minmax(0,1fr);margin-bottom:12px">
+    <label>Supabase Project URL<input id="lu" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+    <label>Supabase anon / publishable key<input id="lk" type="text" autocomplete="off"></label>
+  </div>
+  <div class="grid" style="grid-template-columns:minmax(0,1fr)">
+    <label>電郵<input id="le" type="email" autocomplete="username"></label>
+    <label>密碼<input id="lp" type="password" autocomplete="current-password"></label>
+  </div>
+  <p class="msg" id="lmsg"></p>
+  <div class="actions"><div class="r"><button class="pri" type="submit" id="lok">登入</button></div></div>
+</form></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEFCAT={
+  income:[['4000','銷售收入'],['4100','服務收入'],['4200','佣金收入'],['4800','利息收入'],['4850','匯兌收益'],['4900','其他收入']],
+  expense:[['5000','採購 / 銷售成本'],['6000','租金及差餉'],['6100','薪金'],['6110','強積金'],['6200','辦公用品'],['6210','電腦及軟件訂閱'],['6220','水電、電話及上網'],['6300','交通'],['6310','差旅'],['6320','膳食及應酬'],['6400','廣告及推廣'],['6500','會計及核數費'],['6510','公司秘書費'],['6520','商業登記及政府費用'],['6525','公司註冊及開辦費'],['6530','法律及其他專業費'],['6600','銀行手續費'],['6610','保險'],['6700','維修保養'],['6710','運費及速遞'],['6800','匯兌虧損'],['6900','其他支出'],['1500','固定資產（設備）',1]],
+  transfer:[['3000','股本注資'],['2100','董事借款（借入）'],['2110','償還董事借款'],['1300','公司借給董事'],['2200','銀行貸款'],['1000','銀行戶口之間轉帳'],['1900','其他資金往來']]
+};
+const defCats=()=>Object.fromEntries(Object.entries(DEFCAT).map(([t,a])=>[t,a.map(([c,n,x])=>x?{c,n,x:1}:{c,n})]));
+let CATS=defCats(),CAT={},CODE={},CAPX=new Set();
+function applyCats(){const src=settings.cats&&typeof settings.cats==='object'?settings.cats:null;CATS=defCats();
+  if(src)for(const t of Object.keys(CATS))if(Array.isArray(src[t])&&src[t].length)CATS[t]=src[t].filter(o=>o&&o.n).map(o=>({c:String(o.c||''),n:String(o.n),...(o.x?{x:1}:{})}));
+  CAT={};CODE={};CAPX=new Set();for(const [t,a] of Object.entries(CATS)){CAT[t]=a.map(o=>o.n);CODE[t]={};for(const o of a){CODE[t][o.n]=o.c;if(t==='expense'&&o.x)CAPX.add(o.n)}}}
+const isCap=n=>CAPX.has(n);
+const codeOf=(t,n)=>CODE[t]?.[n]||'';
+const catLab=(t,n)=>{const c=codeOf(t,n);return c?c+' '+n:n};
+const TYPE={income:'收入',expense:'支出',transfer:'資金往來'};
+const PFX={income:'R',expense:'P',transfer:'T'};
+const METH=['公司銀行轉帳','公司信用卡','公司支票','現金','FPS 轉數快','董事代付','其他'];
+const CUR=['HKD','USD','CNY','TWD','EUR','GBP','JPY','SGD','MOP','AUD','CAD'];
+const DK=['公司註冊證明書 (CI)','商業登記證 (BR)','法團成立表格 (NNC1)','公司章程','周年申報表 (NAR1)','銀行月結單','合約 / 協議','發票 / 報價單','稅務局信件','其他'];
+const fmt=new Intl.NumberFormat('en-HK',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=n=>fmt.format(Math.round((+n||0)*100)/100);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const r2=n=>Math.round((+n||0)*100)/100;
+
+let db=null,assets=null,dl=null,sample=null;
+let entries=[],docs=[],settings={},gotE=false;
+applyCats();
+let st={tab:'book',q:'',ft:'all',fm:'',rp:'all',rf:'',rt:''};
+let draft=null;const blobs=new Map();
+const S=()=>({name:'',br:'',cr:'',incorp:'2025-10-21',ye:'',acct:'',...settings});
+
+/* ---------- helpers ---------- */
+function ask(m){return new Promise(res=>{$('#askm').textContent=m;$('#ask').hidden=false;const done=v=>{$('#ask').hidden=true;$('#asky').onclick=$('#askn').onclick=null;res(v)};$('#asky').onclick=()=>done(true);$('#askn').onclick=()=>done(false);$('#asky').focus()})}
+function warn(t){const w=$('#warn');w.textContent=t||'';w.hidden=!t}
+function hkdOf(e){return r2(e.hkd!=null?e.hkd:(+e.amount||0)*(e.cur&&e.cur!=='HKD'?(+e.rate||0):1))}
+function label(e){return e.party||e.desc||e.cat||''}
+const isImg=f=>/^image\//.test(f.type||'');
+function sortE(a){return a.slice().sort((x,y)=>(x.date||'').localeCompare(y.date||'')||(x.no||'').localeCompare(y.no||''))}
+
+/* ---------- hero ---------- */
+function hero(){
+  let i=0,x=0,mi=0,mx=0,miss=0;const m=today().slice(0,7);
+  for(const e of entries){const v=hkdOf(e);if(e.type==='income'){i+=v;if((e.date||'').startsWith(m))mi+=v}else if(e.type==='expense'){if(!isCap(e.cat)){x+=v;if((e.date||'').startsWith(m))mx+=v}}if(e.type!=='transfer'&&!(e.files||[]).length)miss++}
+  const n=i-x;$('#hnet').textContent=(n<0?'−':'')+'HK$ '+money(Math.abs(n));
+  $('#hin').textContent=money(i);$('#hex').textContent=money(x);$('#hmon').textContent=(mi-mx<0?'−':'')+money(Math.abs(mi-mx));$('#hmiss').textContent=miss;
+  const t=i+x||1;$('#hsi').style.width=(i/t*100)+'%';$('#hse').style.width=(x/t*100)+'%';
+  const s=S();$('#cname').textContent=s.name||'公司記帳簿';$('#hlab').textContent=(s.incorp?'成立至今（'+s.incorp.replaceAll('-','/')+' 起）':'成立至今')+' · 損益淨額（港幣）';
+}
+
+/* ---------- book ---------- */
+function filtered(){
+  const q=st.q.trim().toLowerCase();
+  return entries.filter(e=>{
+    if(st.ft==='miss'){if(e.type==='transfer'||(e.files||[]).length)return false}
+    else if(st.ft==='director'){if(e.method!=='董事代付')return false}
+    else if(st.ft!=='all'&&e.type!==st.ft)return false;
+    if(st.fm&&!(e.date||'').startsWith(st.fm))return false;
+    if(q&&![e.no,e.party,e.desc,e.cat,e.ref,e.note].join(' ').toLowerCase().includes(q))return false;
+    return true});
+}
+function book(){
+  const months=[...new Set(entries.map(e=>(e.date||'').slice(0,7)).filter(Boolean))].sort().reverse();
+  const fm=$('#fm'),cur=fm.value;fm.innerHTML='<option value="">全部月份</option>'+months.map(m=>`<option value="${esc(m)}">${esc(m.replace('-',' 年 '))} 月</option>`).join('');fm.value=months.includes(cur)?cur:'';st.fm=fm.value;
+  const list=filtered().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.no||'').localeCompare(a.no||''));
+  if(!gotE){$('#book').innerHTML='<div class="list"><div class="empty">載入中…</div></div>';return}
+  if(!entries.length){$('#book').innerHTML='<div class="list"><div class="empty">還沒有任何帳目。<br>按右下角「拍單記帳」或「＋ 記一筆」開始。<br><small>建議由公司成立日 2025/10/21 起，把所有已付的開辦費（例如公司註冊費、商業登記費、秘書費）補記進來。</small></div></div>';return}
+  if(!list.length){$('#book').innerHTML='<div class="list"><div class="empty">沒有符合條件的帳目</div></div>';return}
+  const g={};for(const e of list)(g[(e.date||'').slice(0,7)]??=[]).push(e);
+  $('#book').innerHTML=Object.entries(g).map(([m,a])=>{
+    let i=0,x=0;for(const e of a){if(e.type==='income')i+=hkdOf(e);else if(e.type==='expense')x+=hkdOf(e)}
+    return `<div class="month"><b>${esc(m.replace('-',' 年 '))} 月</b><span class="num">收入 ${money(i)} · 支出 ${money(x)}</span></div><div class="list">`+a.map(e=>{
+      const nf=(e.files||[]).length,cls=e.type==='income'?'in':e.type==='transfer'?'tr':'';
+      const sign=e.type==='income'?'+':e.type==='expense'?'−':'';
+      return `<button class="row" data-id="${esc(e.id)}"><span class="d num">${esc((e.date||'').slice(5).replace('-','/'))}</span><span class="m"><b>${esc(label(e))}</b><small>${esc(e.no||'')} · ${esc(e.cat||'')}${e.method?' · '+esc(e.method):''}</small>${e.type!=='transfer'&&!nf?'<span class="tag miss">缺單據</span>':nf?`<span class="tag">附件 ${nf}</span>`:''}${e.method==='董事代付'?'<span class="tag">董事代付</span>':''}</span><span class="a num ${cls}">${sign}${money(hkdOf(e))}${e.cur&&e.cur!=='HKD'?`<small>${esc(e.cur)} ${money(e.amount)}</small>`:''}</span></button>`}).join('')+'</div>'}).join('');
+}
+$('#book').addEventListener('click',e=>{const b=e.target.closest('.row');if(b){const x=entries.find(z=>z.id===b.dataset.id);if(x)openEd(x)}});
+$('#fq').addEventListener('input',e=>{st.q=e.target.value;book()});
+$('#ft').addEventListener('change',e=>{st.ft=e.target.value;book()});
+$('#fm').addEventListener('change',e=>{st.fm=e.target.value;book()});
+
+/* ---------- editor ---------- */
+function blank(type){return{id:'',type:type||'expense',date:today(),amount:'',cur:'HKD',rate:'',cat:'',party:'',desc:'',method:type==='income'?'公司銀行轉帳':'公司銀行轉帳',ref:'',note:'',files:[]}}
+function openEd(e,opts={}){
+  draft=e?JSON.parse(JSON.stringify(e)):blank();draft._new=!e;
+  $('#ed').hidden=false;$('#edt').textContent=e?('修改 '+(e.no||'')):'記一筆';$('#edel').hidden=!e;$('#esave').textContent='';
+  $('#emsg').textContent='附上單據相片或 PDF。可一次上傳多張。';$('#emsg').className='msg';
+  fillEd();
+  if(opts.cam)setTimeout(()=>$('#ecam').click(),50);
+}
+function fillEd(){
+  const d=draft;
+  $$('#etype button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.type));
+  const cats=CAT[d.type].slice();if(d.cat&&!cats.includes(d.cat))cats.push(d.cat);$('#ecat').innerHTML=cats.map(c=>`<option value="${esc(c)}">${esc(catLab(d.type,c))}</option>`).join('');$('#ecat').value=cats.includes(d.cat)?d.cat:(d.cat='',cats[0]);
+  $('#edate').value=d.date||'';$('#eamt').value=d.amount??'';$('#ecur').value=d.cur||'HKD';$('#erate').value=d.rate??'';
+  $('#eparty').value=d.party||'';$('#edesc').value=d.desc||'';$('#emeth').value=d.method||'';$('#eref').value=d.ref||'';$('#enote').value=d.note||'';
+  $('#epartyl').firstChild.textContent=d.type==='income'?'客戶 / 付款人':d.type==='expense'?'供應商 / 收款人':'對方（例如董事姓名、銀行）';
+  $('#emethl').firstChild.textContent=d.type==='income'?'收款方式':'付款方式';
+  rateUI();thumbs();
+}
+function rateUI(){const c=$('#ecur').value;$('#eratel').hidden=c==='HKD';const a=+$('#eamt').value||0,r=c==='HKD'?1:(+$('#erate').value||0);$('#ehkd').textContent=c==='HKD'?'':(r?'折合港幣 HK$ '+money(a*r):'請填匯率，報表會以港幣計算')}
+function readEd(){const d=draft;Object.assign(d,{date:$('#edate').value,cat:$('#ecat').value,amount:$('#eamt').value,cur:$('#ecur').value,rate:$('#erate').value,party:$('#eparty').value.trim(),desc:$('#edesc').value.trim(),method:$('#emeth').value,ref:$('#eref').value.trim(),note:$('#enote').value.trim()})}
+function thumbs(){
+  $('#ethumbs').innerHTML=(draft.files||[]).map((f,i)=>`<div class="th" title="${esc(f.name)}">${isImg(f)?`<img src="${esc(f.url)}" alt="${esc(f.name)}" data-i="${i}">`:`<button type="button" class="th" data-i="${i}" style="border:0;width:100%;height:100%">${esc((f.name||'').split('.').pop().toUpperCase()||'檔案')}</button>`}<button type="button" class="x" data-x="${i}" aria-label="移除">×</button></div>`).join('');
+  $('#eai').hidden=!(aiOK&&(draft.files||[]).some(isImg));
+}
+$('#ethumbs').addEventListener('click',async e=>{
+  const x=e.target.closest('[data-x]');if(x){readEd();const f=draft.files[+x.dataset.x];if(await ask('移除這個附件「'+(f.name||'')+'」？')){draft.files.splice(+x.dataset.x,1);thumbs();snap()}return}
+  const v=e.target.closest('[data-i]');if(v)view(draft.files[+v.dataset.i]);
+});
+$('#etype').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;readEd();draft.type=b.dataset.v;draft.cat='';fillEd();snap()});
+$('#ecur').addEventListener('change',rateUI);$('#eamt').addEventListener('input',rateUI);$('#erate').addEventListener('input',rateUI);
+$('#edf').addEventListener('input',()=>{readEd();snap()});
+const closeEd=()=>{$('#ed').hidden=true;draft=null;snap()};
+$('#edx').onclick=$('#edc').onclick=async()=>{if(draft&&draft._new&&(draft.files.length||$('#eamt').value)&&!(await ask('放棄這筆未儲存的帳目？')))return;closeEd()};
+$('#add').onclick=()=>openEd(null);$('#addcam').onclick=()=>openEd(null,{cam:true});
+
+async function shrink(file){
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type))return file;
+  try{const bmp=await createImageBitmap(file);const s=Math.min(1,2000/Math.max(bmp.width,bmp.height));if(s===1&&file.size<1.2e6)return file;
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return b&&b.size<file.size?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file}catch{return file}
+}
+async function up(files,msgEl){
+  if(!assets){msgEl.textContent='目前無法上傳檔案（請先登入）。';msgEl.className='msg err';return[]}
+  const out=[];let n=0;
+  for(const f0 of files){n++;msgEl.className='msg';msgEl.textContent=`上傳中 ${n}/${files.length}：${f0.name}`;
+    try{const f=await shrink(f0);const r=await assets.upload(f);const rec={id:r.id,url:r.url||('/_blob/'+r.id),name:f.name||f0.name||'file',type:r.contentType||f.type||'',size:r.sizeBytes||f.size||0};blobs.set(rec.id,f);out.push(rec)}
+    catch(e){msgEl.className='msg err';msgEl.textContent=`「${f0.name}」上傳失敗：${e?.message||e?.code||'未知錯誤'}`;return out}}
+  msgEl.textContent=out.length?`已上傳 ${out.length} 個檔案`:'';return out;
+}
+async function onPick(inp){const fs=[...inp.files];inp.value='';if(!fs.length||!draft)return;const r=await up(fs,$('#emsg'));if(!draft)return;draft.files.push(...r);thumbs();snap();
+  if(r.some(isImg)&&aiOK&&draft._new&&!$('#eamt').value)$('#emsg').textContent+='。可按「AI 讀取單據」自動填寫。'}
+$('#ecam').addEventListener('change',e=>onPick(e.target));$('#efile').addEventListener('change',e=>onPick(e.target));
+
+/* AI receipt reading */
+let aiOK=false;
+$('#eai').onclick=async()=>{
+  if(!sample||!draft)return;const f=[...draft.files].reverse().find(isImg);if(!f)return;
+  const b=$('#eai');b.disabled=true;const m=$('#emsg');m.className='msg';m.textContent='AI 正在讀取單據，約需 10 至 30 秒…';
+  try{
+    let blob=blobs.get(f.id);if(!blob){const r=await fetch(f.url);blob=await r.blob()}
+    const cats=[...CAT.expense,...CAT.income];
+    const p=`你在幫一家香港有限公司記帳。附圖是一張單據、收據、發票或付款紀錄。請讀取內容，只回覆一個 JSON 物件，格式：
+{"type":"expense 或 income（公司付錢 = expense，公司收錢 = income）","date":"YYYY-MM-DD","amount":總金額數字,"currency":"三字母貨幣代碼，例如 HKD","party":"商戶或對方名稱","desc":"10 字內的繁體中文說明","ref":"發票或收據號碼，沒有就空字串","category":"必須是以下其中一個：${cats.join('、')}","method":"看得出就填：現金、公司信用卡、FPS 轉數快、公司銀行轉帳，否則空字串"}
+看不清的欄位填空字串，金額看不清填 null。不要猜測日期。`;
+    const j=await sample.json(p,{images:[blob]});
+    if(!draft)return;readEd();
+    if(j&&typeof j==='object'){
+      if(j.type==='income'||j.type==='expense'){if(draft.type!==j.type){draft.type=j.type}}
+      if(/^\d{4}-\d{2}-\d{2}$/.test(j.date||''))draft.date=j.date;
+      if(j.amount!=null&&isFinite(+j.amount)&&+j.amount>0)draft.amount=String(r2(j.amount));
+      if(typeof j.currency==='string'&&/^[A-Z]{3}$/.test(j.currency)){draft.cur=CUR.includes(j.currency)?j.currency:draft.cur}
+      if(j.party)draft.party=String(j.party).slice(0,120);
+      if(j.desc)draft.desc=String(j.desc).slice(0,120);
+      if(j.ref)draft.ref=String(j.ref).slice(0,60);
+      if(CAT[draft.type].includes(j.category))draft.cat=j.category;
+      if(METH.includes(j.method))draft.method=j.method;
+      fillEd();snap();m.textContent='AI 已填入，請核對金額、日期和類別後儲存。'+(draft.cur!=='HKD'?' 外幣請填匯率。':'');
+    }else m.textContent='AI 讀不到內容，請手動填寫。';
+  }catch(e){m.className='msg err';m.textContent=e?.code==='not_granted'?'未允許使用 AI，請手動填寫。':e?.code==='rate_limited'?'AI 使用次數暫時已滿，請稍後再試或手動填寫。':'AI 讀取失敗，請手動填寫。';if(e?.code==='not_granted'){aiOK=false;thumbs()}}
+  finally{b.disabled=false}
+};
+
+$('#edf').addEventListener('submit',async ev=>{
+  ev.preventDefault();if(!draft)return;readEd();const d=draft,m=$('#esave');m.className='msg err';
+  if(!db){m.textContent='目前無法儲存（請先登入）。';return}
+  if(!d.date){m.textContent='請填日期';return}
+  const amt=+d.amount;if(!(amt>0)){m.textContent='請填金額';return}
+  if(d.cur!=='HKD'&&!(+d.rate>0)){m.textContent='外幣請填匯率';return}
+  const rec={type:d.type,date:d.date,amount:r2(amt),cur:d.cur,rate:d.cur==='HKD'?1:+d.rate,hkd:r2(amt*(d.cur==='HKD'?1:+d.rate)),cat:d.cat,party:d.party,desc:d.desc,method:d.method,ref:d.ref,note:d.note,files:d.files.map(({id,url,name,type,size})=>({id,url,name,type,size})),updated:new Date().toISOString()};
+  const old=entries.find(e=>e.id===d.id);
+  if(old&&old.type===d.type&&old.no)rec.no=old.no;else rec.no=nextNo(d.type);
+  rec.created=old?.created||rec.updated;
+  $('#eok').disabled=true;m.className='msg';m.textContent='儲存中…';
+  try{const ref=d.id?db.collection('entries').doc(d.id):db.collection('entries').doc();await ref.set(rec);closeEd()}
+  catch(e){m.className='msg err';m.textContent=e?.code==='quota_exceeded'?'儲存空間已滿：'+e.message:'儲存失敗，請再試一次。'}
+  finally{$('#eok').disabled=false}
+});
+function nextNo(t){const p=PFX[t];let mx=0;for(const e of entries){const m=/^([RPT])-(\d+)$/.exec(e.no||'');if(m&&m[1]===p)mx=Math.max(mx,+m[2])}return p+'-'+String(mx+1).padStart(4,'0')}
+$('#edel').onclick=async()=>{if(!draft?.id)return;if(!(await ask('刪除帳目 '+(draft.no||'')+'？附上的單據亦會一併刪除，不能復原。')))return;
+  const d=draft;try{await db.collection('entries').doc(d.id).delete();for(const f of d.files||[])try{await assets?.delete(f.id)}catch{}closeEd()}catch{$('#esave').textContent='刪除失敗'}};
+
+/* lightbox */
+function view(f){if(!f)return;$('#lbn').textContent=f.name||'';$('#lbc').innerHTML=isImg(f)?`<img src="${esc(f.url)}" alt="${esc(f.name)}">`:`<p><a href="${esc(f.url)}" target="_blank" rel="noopener">開啟 ${esc(f.name)}</a></p>`;$('#lb').hidden=false}
+$('#lbx').onclick=()=>$('#lb').hidden=true;
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#lb').hidden)$('#lb').hidden=true;else if(!$('#ask').hidden)$('#askn').click()}});
+
+/* ---------- documents ---------- */
+$('#dk').innerHTML=DK.map(k=>`<option>${esc(k)}</option>`).join('');$('#dd').value=today();
+async function onDoc(inp){const fs=[...inp.files];inp.value='';if(!fs.length)return;if(!db){$('#dmsg').textContent='目前無法儲存';return}
+  const r=await up(fs,$('#dmsg'));for(const f of r){try{await db.collection('docs').doc().set({kind:$('#dk').value,date:$('#dd').value||today(),note:$('#dn').value.trim(),file:f,created:new Date().toISOString()})}catch(e){$('#dmsg').className='msg err';$('#dmsg').textContent='儲存失敗：'+(e?.message||'')}}
+  if(r.length){$('#dn').value=''}}
+$('#dfile').addEventListener('change',e=>onDoc(e.target));$('#dcam').addEventListener('change',e=>onDoc(e.target));
+function docsV(){
+  if(!docs.length){$('#docs').innerHTML='<div class="list"><div class="empty">還沒有文件。建議先上傳公司註冊證明書、商業登記證和開戶後的銀行月結單。</div></div>';return}
+  const g={};for(const d of docs)(g[d.kind||'其他']??=[]).push(d);
+  $('#docs').innerHTML=DK.filter(k=>g[k]).concat(Object.keys(g).filter(k=>!DK.includes(k))).map(k=>`<div class="month"><b>${esc(k)}</b><span>${g[k].length} 份</span></div><div class="list">`+g[k].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(d=>`<div class="doc"><div><a href="${esc(d.file?.url||'')}" data-v="${esc(d.id)}">${esc(d.note||d.file?.name||'文件')}</a><br><small>${esc(d.date||'')} · ${esc(d.file?.name||'')}</small></div><button class="ghost" data-del="${esc(d.id)}">刪除</button></div>`).join('')+'</div>').join('');
+}
+$('#docs').addEventListener('click',async e=>{
+  const v=e.target.closest('[data-v]');if(v){const d=docs.find(x=>x.id===v.dataset.v);if(d?.file&&isImg(d.file)){e.preventDefault();view(d.file)}return}
+  const x=e.target.closest('[data-del]');if(!x)return;const d=docs.find(z=>z.id===x.dataset.del);if(!d)return;
+  if(!(await ask('刪除文件「'+(d.note||d.file?.name||'')+'」？不能復原。')))return;
+  try{await db.collection('docs').doc(d.id).delete();if(d.file?.id)try{await assets?.delete(d.file.id)}catch{}}catch{}
+});
+
+/* ---------- report ---------- */
+function period(){
+  const s=S(),t=new Date();let f='',to='',name='';
+  switch(st.rp){
+    case 'first':f=s.incorp;to=s.ye;name='首個會計期間';break;
+    case 'year':f=t.getFullYear()+'-01-01';to=t.getFullYear()+'-12-31';name=t.getFullYear()+' 年';break;
+    case 'lastm':{const a=new Date(t.getFullYear(),t.getMonth()-1,1),b=new Date(t.getFullYear(),t.getMonth(),0);f=ymd(a);to=ymd(b);name='上個月';break}
+    case 'thism':{const a=new Date(t.getFullYear(),t.getMonth(),1),b=new Date(t.getFullYear(),t.getMonth()+1,0);f=ymd(a);to=ymd(b);name='本月';break}
+    case 'custom':f=st.rf;to=st.rt;name='自訂期間';break;
+    default:f=s.incorp||'';to=today();name='成立至今';
+  }
+  return{f,to,name};
+}
+function inP(e,p){return(!p.f||e.date>=p.f)&&(!p.to||e.date<=p.to)}
+function calc(){
+  const p=period(),es=sortE(entries.filter(e=>inP(e,p)));
+  const sum=t=>{const o={};for(const e of es)if(e.type===t)o[e.cat||'未分類']=(o[e.cat||'未分類']||0)+hkdOf(e);return o};
+  const inc=sum('income'),exp=sum('expense'),tr=sum('transfer');const capx={};for(const k of Object.keys(exp))if(isCap(k)){capx[k]=exp[k];delete exp[k]}const capex=Object.values(capx).reduce((a,b)=>a+b,0);
+  const ti=Object.values(inc).reduce((a,b)=>a+b,0),tx=Object.values(exp).reduce((a,b)=>a+b,0);
+  const dir=es.filter(e=>e.method==='董事代付'),td=dir.reduce((a,e)=>a+hkdOf(e),0);
+  const miss=es.filter(e=>e.type!=='transfer'&&!(e.files||[]).length);
+  const mon={};for(const e of es){const m=e.date.slice(0,7);mon[m]??={i:0,x:0};if(e.type==='income')mon[m].i+=hkdOf(e);else if(e.type==='expense'&&!isCap(e.cat))mon[m].x+=hkdOf(e)}
+  return{p,es,inc,exp,tr,capex,capx,ti,tx,net:ti-tx,dir,td,miss,mon};
+}
+function rep(){
+  const sel=$('#rp');sel.querySelector('[value=first]').disabled=!S().ye;
+  const c=calc(),p=c.p;
+  if(document.activeElement!==$('#rf'))$('#rf').value=p.f||'';if(document.activeElement!==$('#rt'))$('#rt').value=p.to||'';
+  $('#rf').disabled=$('#rt').disabled=st.rp!=='custom';
+  $('#rpn').textContent=(st.rp==='first'&&!S().ye)?'請先在「公司資料」填上首個年結日。':`${p.f||'最早'} 至 ${p.to||'最新'} · 共 ${c.es.length} 筆帳目`;
+  const rows=(o,cls='',t)=>Object.entries(o).sort((a,b)=>(codeOf(t,a[0])||'z').localeCompare(codeOf(t,b[0])||'z')).map(([k,v])=>`<tr><td>${esc(catLab(t,k))}</td><td class="n num ${cls}">${money(v)}</td></tr>`).join('')||'<tr><td colspan="2" class="note">沒有</td></tr>';
+  const ms=Object.entries(c.mon).sort(),mx=Math.max(1,...ms.map(([,v])=>Math.max(v.i,v.x)));
+  $('#rep').innerHTML=`
+  <div class="kpis">
+    <div><small>收入</small><span class="big num in">${money(c.ti)}</span></div>
+    <div><small>支出（不含固定資產）</small><span class="big num">${money(c.tx)}</span></div>
+    <div><small>${c.net<0?'虧損':'純利'}（未計稅）</small><span class="big num" style="color:${c.net<0?'var(--acci)':'var(--in)'}">${money(Math.abs(c.net))}</span></div>
+    <div><small>董事代付（公司欠董事）</small><span class="big num">${money(c.td)}</span></div>
+  </div>
+  ${c.miss.length?`<div class="banner">期內有 <b>${c.miss.length}</b> 筆收支未附單據。會計師一般需要每筆都有單據或銀行紀錄。<button class="ghost" id="gomiss" style="color:var(--acci)">查看</button></div>`:''}
+  <div class="card"><h2 style="font-size:20px;margin-bottom:8px">損益摘要（港幣）</h2>
+  <table><tbody>
+   <tr class="sec"><td colspan="2">收入</td></tr>${rows(c.inc,'in','income')}<tr class="tot"><td>收入合計</td><td class="n num">${money(c.ti)}</td></tr>
+   <tr class="sec"><td colspan="2">支出</td></tr>${rows(c.exp,'','expense')}<tr class="tot"><td>支出合計</td><td class="n num">${money(c.tx)}</td></tr>
+   <tr class="tot"><td>${c.net<0?'本期虧損':'本期純利'}</td><td class="n num">${c.net<0?'(':''}${money(Math.abs(c.net))}${c.net<0?')':''}</td></tr>
+   <tr class="sec"><td colspan="2">固定資產購置（不計入損益，由會計師計折舊）</td></tr>${rows(c.capx,'','expense')}
+   <tr class="sec"><td colspan="2">資金往來（不計入損益）</td></tr>${rows(c.tr,'','transfer')}
+  </tbody></table>
+  <p class="note">此為管理用摘要，最終帳目以會計師編製及核數為準。</p></div>
+  <div class="card"><h2 style="font-size:20px;margin-bottom:8px">每月收支</h2>
+  ${ms.length?ms.map(([m,v])=>`<div class="mrow"><span class="num">${esc(m)}</span><div class="bars"><i style="width:${v.i/mx*100}%;background:var(--in)" title="收入 ${money(v.i)}"></i><i style="width:${v.x/mx*100}%;background:var(--acc)" title="支出 ${money(v.x)}"></i><small class="num">收 ${money(v.i)} · 支 ${money(v.x)}</small></div></div>`).join(''):'<p class="note">沒有資料</p>'}
+  </div>`;
+  $('#gomiss')?.addEventListener('click',()=>{st.ft='miss';$('#ft').value='miss';st.fm='';$('#fm').value='';location.hash='book'});
+}
+$('#rp').addEventListener('change',e=>{st.rp=e.target.value;if(st.rp==='custom'){const p=calc().p;st.rf=st.rf||$('#rf').value||p.f;st.rt=st.rt||$('#rt').value||p.to}rep();snap()});
+$('#rf').addEventListener('change',e=>{st.rf=e.target.value;rep();snap()});$('#rt').addEventListener('change',e=>{st.rt=e.target.value;rep();snap()});
+
+/* exports */
+const COLS=['編號','日期','類型','科目編號','會計科目','對方','說明','發票/單據號碼','付款方式','原幣','原幣金額','匯率','港幣金額','附件數','附件檔名','備註'];
+const rowOf=e=>[e.no||'',e.date||'',TYPE[e.type]||'',codeOf(e.type,e.cat),e.cat||'',e.party||'',e.desc||'',e.ref||'',e.method||'',e.cur||'HKD',r2(e.amount),+e.rate||1,hkdOf(e),(e.files||[]).length,(e.files||[]).map((f,i)=>attName(e,f,i)).join(' / '),e.note||''];
+const safe=s=>String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80);
+const attName=(e,f,i)=>`${e.no||'X'}_${i+1}_${safe(f.name)}`;
+const fileTag=p=>`${(p.f||'start').replaceAll('-','')}-${(p.to||today()).replaceAll('-','')}`;
+const base=()=>{const n=(S().name||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().replace(/\s+/g,'_').slice(0,40);return (n||'Company')+'_Books_'};
+function loadLib(src,g){return window[g]?Promise.resolve(window[g]):new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=()=>ok(window[g]);s.onerror=()=>no(new Error('程式庫載入失敗'));document.head.append(s)})}
+async function xlsx(c){
+  const X=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');
+  const s=S(),wb=X.utils.book_new(),add=(n,a,w)=>{const ws=X.utils.aoa_to_sheet(a);if(w)ws['!cols']=w.map(x=>({wch:x}));X.utils.book_append_sheet(wb,ws,n)};
+  const sum=[['公司名稱',s.name],['商業登記號碼',s.br],['公司註冊編號',s.cr],['成立日期',s.incorp],['首個年結日',s.ye],['報表期間',`${c.p.f} 至 ${c.p.to}`],['製表日期',today()],[],['損益摘要（港幣）',''],['收入','']];
+  const so=(o,t)=>Object.entries(o).sort((a,b)=>(codeOf(t,a[0])||'z').localeCompare(codeOf(t,b[0])||'z'));for(const [k,v] of so(c.inc,'income'))sum.push(['  '+catLab('income',k),r2(v)]);sum.push(['收入合計',r2(c.ti)],[],['支出','']);
+  for(const [k,v] of so(c.exp,'expense'))sum.push(['  '+catLab('expense',k),r2(v)]);sum.push(['支出合計',r2(c.tx)],[],[c.net<0?'本期虧損':'本期純利',r2(c.net)],[],['固定資產購置',r2(c.capex)],...so(c.capx,'expense').map(([k,v])=>['  '+catLab('expense',k),r2(v)]),[],['資金往來（不計入損益）','']);
+  for(const [k,v] of so(c.tr,'transfer'))sum.push(['  '+catLab('transfer',k),r2(v)]);sum.push([],['董事代付合計（公司欠董事）',r2(c.td)],['未附單據筆數',c.miss.length],[],['備註','此為管理用摘要，最終帳目以會計師編製為準。']);
+  const W=[10,11,9,8,16,22,24,14,12,6,12,8,12,6,40,20];
+  add('摘要',sum,[34,18]);
+  add('全部明細',[COLS,...c.es.map(rowOf)],W);
+  add('收入',[COLS,...c.es.filter(e=>e.type==='income').map(rowOf)],W);
+  add('支出',[COLS,...c.es.filter(e=>e.type==='expense').map(rowOf)],W);
+  add('資金往來',[COLS,...c.es.filter(e=>e.type==='transfer').map(rowOf)],W);
+  add('月度',[['月份','收入','支出','淨額'],...Object.entries(c.mon).sort().map(([m,v])=>[m,r2(v.i),r2(v.x),r2(v.i-v.x)])],[10,14,14,14]);
+  add('董事代付',[COLS,...c.dir.map(rowOf)],W);
+  add('未附單據',[COLS,...c.miss.map(rowOf)],W);
+  add('科目表',[['類型','科目編號','會計科目','備註','期內港幣金額'],...Object.entries(CATS).flatMap(([t,a])=>a.map(o=>[TYPE[t],o.c,o.n,o.x?'資本性支出，不計入損益':t==='transfer'?'不計入損益':'',r2(c.es.filter(e=>e.type===t&&e.cat===o.n).reduce((x,e)=>x+hkdOf(e),0))]))],[10,10,24,22,14]);
+  add('公司文件清單',[['類型','日期','備註','檔名'],...docs.map(d=>[d.kind||'',d.date||'',d.note||'',d.file?`${safe(d.kind)}_${safe(d.file.name)}`:''])],[22,12,30,40]);
+  return X.write(wb,{bookType:'xlsx',type:'array'});
+}
+async function save(name,data){const m=$('#xmsg');if(!dl){m.className='msg err';m.textContent='目前無法下載檔案';return}
+  try{await dl.save({filename:name,data});m.className='msg';m.textContent='已下載：'+name}catch(e){m.className='msg'+(e?.code==='declined'?'':' err');m.textContent=e?.code==='declined'?'已取消下載':'下載失敗：'+(e?.message||e?.code||'')}}
+const busy=(b,on)=>$$('#exbtns button').forEach(x=>x.disabled=on);
+$('#xx').onclick=async()=>{const c=calc(),m=$('#xmsg');busy(1,true);m.className='msg';m.textContent='正在製作 Excel…';try{const buf=await xlsx(c);await save(base()+fileTag(c.p)+'.xlsx',new Blob([buf]))}catch(e){m.className='msg err';m.textContent='製作失敗：'+(e?.message||'')}busy(1,false)};
+$('#xc').onclick=async()=>{const c=calc();const q=v=>{v=String(v??'');return/[",\n\r]/.test(v)?'"'+v.replaceAll('"','""')+'"':v};await save(base()+fileTag(c.p)+'.csv','\ufeff'+[COLS,...c.es.map(rowOf)].map(r=>r.map(q).join(',')).join('\r\n'))};
+$('#xz').onclick=async()=>{
+  const c=calc(),m=$('#xmsg');busy(1,true);m.className='msg';
+  try{
+    m.textContent='正在載入壓縮工具…';const Z=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip');
+    const z=new Z(),root=base()+fileTag(c.p)+'/';
+    z.file(root+'報表.xlsx',await xlsx(c));
+    const jobs=[];for(const e of c.es)(e.files||[]).forEach((f,i)=>jobs.push([root+'單據/'+attName(e,f,i),f]));
+    for(const d of docs)if(d.file)jobs.push([root+'公司文件/'+safe(d.kind)+'_'+(d.date||'')+'_'+safe(d.file.name),d.file]);
+    let n=0,bad=0;for(const [p,f] of jobs){n++;m.textContent=`正在收集檔案 ${n}/${jobs.length}…`;try{const b=blobs.get(f.id)||await (await fetch(f.url)).blob();z.file(p,b)}catch{bad++}}
+    m.textContent='正在壓縮…';const out=await z.generateAsync({type:'blob',compression:'STORE'});
+    await save(base()+fileTag(c.p)+'.zip',out);if(bad){m.className='msg err';m.textContent+=`（有 ${bad} 個檔案未能加入）`}
+  }catch(e){m.className='msg err';m.textContent='製作失敗：'+(e?.message||'')}
+  busy(1,false)};
+$('#xt').onclick=async()=>{const c=calc(),s=S();const L=[`${s.name||'公司'} 帳目摘要（港幣）`,`期間：${c.p.f} 至 ${c.p.to}`,`收入：${money(c.ti)}`,...Object.entries(c.inc).map(([k,v])=>`  ${k}：${money(v)}`),`支出：${money(c.tx)}`,...Object.entries(c.exp).map(([k,v])=>`  ${k}：${money(v)}`),`${c.net<0?'虧損':'純利'}：${money(Math.abs(c.net))}`,`固定資產購置：${money(c.capex)}`,`董事代付：${money(c.td)}`,`帳目筆數：${c.es.length}，未附單據：${c.miss.length}`].join('\n');
+  try{await navigator.clipboard.writeText(L);$('#xmsg').className='msg';$('#xmsg').textContent='已複製摘要'}catch{$('#xmsg').className='msg err';$('#xmsg').textContent='未能複製'}};
+
+/* ---------- settings ---------- */
+const SF={sn:'name',sb:'br',sc:'cr',si:'incorp',sy:'ye',sa:'acct'};
+let sDirty=false;$('#sf').addEventListener('input',()=>{sDirty=true;$('#smsg').textContent=''});
+function setV(){catV();if(sDirty)return;const s=S();for(const [id,k] of Object.entries(SF))$('#'+id).value=s[k]||''}
+let cDirty=false,cWork=null;
+function catV(){if(cDirty)return;cWork=JSON.parse(JSON.stringify(CATS));for(const a of Object.values(cWork))for(const o of a)o.o=o.n;drawCats()}
+function drawCats(){const cnt={};for(const e of entries){const k=e.type+'|'+e.cat;cnt[k]=(cnt[k]||0)+1}
+  $('#cated').innerHTML=Object.entries(cWork).map(([t,a])=>`<h3 class="ch">${TYPE[t]}</h3>`+a.map((o,i)=>{const n=o.o?cnt[t+'|'+o.o]||0:0;return `<div class="crow" data-t="${t}" data-i="${i}"><input class="cc" value="${esc(o.c)}" aria-label="科目編號" placeholder="編號"><input class="cn" value="${esc(o.n)}" aria-label="科目名稱">${t==='expense'?`<label><input type="checkbox" class="cx"${o.x?' checked':''}>資本</label>`:`<span></span>`}<button type="button" class="ghost" data-rm ${n?`disabled title="已有 ${n} 筆帳目使用"`:''}>${n?n+' 筆':'刪除'}</button></div>`}).join('')+`<button type="button" class="ghost" data-add="${t}" style="color:var(--acci)">＋ 新增${TYPE[t]}科目</button>`).join('')}
+$('#cated').addEventListener('input',e=>{const r=e.target.closest('.crow');if(!r)return;const o=cWork[r.dataset.t][+r.dataset.i];if(e.target.classList.contains('cc'))o.c=e.target.value.trim();else if(e.target.classList.contains('cn'))o.n=e.target.value.trim();else if(e.target.classList.contains('cx'))o.x=e.target.checked?1:0;cDirty=true;$('#cmsg').textContent=''});
+$('#cated').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){cWork[a.dataset.add].push({c:'',n:''});cDirty=true;drawCats();const rs=$$(`.crow[data-t=${a.dataset.add}] .cn`);rs[rs.length-1]?.focus();return}
+  const r=e.target.closest('[data-rm]');if(r&&!r.disabled){const w=r.closest('.crow');cWork[w.dataset.t].splice(+w.dataset.i,1);cDirty=true;drawCats()}});
+$('#catreset').onclick=async()=>{if(!(await ask('還原為預設科目？你自己新增或改過的科目會被取代（已記的帳目不會改變）。')))return;cWork=JSON.parse(JSON.stringify(defCats()));cDirty=true;drawCats();$('#cmsg').className='msg';$('#cmsg').textContent='按「儲存科目」確認'};
+$('#catsave').onclick=async()=>{const m=$('#cmsg');m.className='msg err';if(!db){m.textContent='目前無法儲存';return}
+  const out={},ren=[];
+  for(const [t,a] of Object.entries(cWork)){const seen=new Set();out[t]=[];for(const o of a){if(!o.n){if(o.o){m.textContent=TYPE[t]+'科目名稱不可空白';return}continue}if(seen.has(o.n)){m.textContent=`${TYPE[t]}科目「${o.n}」重複了`;return}seen.add(o.n);out[t].push({c:o.c||'',n:o.n,...(o.x?{x:1}:{})});if(o.o&&o.o!==o.n)ren.push([t,o.o,o.n])}
+    if(!out[t].length){m.textContent=TYPE[t]+'最少要有一個科目';return}}
+  const hit=entries.filter(e=>ren.some(([t,a])=>e.type===t&&e.cat===a));
+  $('#catsave').disabled=true;m.className='msg';m.textContent='儲存中…';
+  try{await db.doc('meta/settings').set({...settings,cats:out});
+    let n=0;for(const e of hit){const r=ren.find(([t,a])=>e.type===t&&e.cat===a);await db.collection('entries').doc(e.id).update({cat:r[2]});n++;m.textContent=`更新帳目 ${n}/${hit.length}…`}
+    cDirty=false;catV();m.textContent='已儲存科目'+(hit.length?`，並更新了 ${hit.length} 筆帳目`:'')}
+  catch(e){m.className='msg err';m.textContent='儲存失敗：'+(e?.message||'')}
+  finally{$('#catsave').disabled=false}};
+$('#sf').addEventListener('submit',async e=>{e.preventDefault();if(!db){$('#smsg').textContent='目前無法儲存';return}
+  const o={};for(const [id,k] of Object.entries(SF))o[k]=$('#'+id).value.trim();
+  try{await db.doc('meta/settings').set({...settings,...o});sDirty=false;$('#smsg').className='msg';$('#smsg').textContent='已儲存'}catch{$('#smsg').className='msg err';$('#smsg').textContent='儲存失敗'}});
+
+/* ---------- routing / render ---------- */
+const TABS=['book','files','report','setup'];
+function route(){const h=location.hash.slice(1);st.tab=TABS.includes(h)?h:'book';for(const t of TABS)$('#v-'+t).hidden=t!==st.tab;$$('nav.tabs a').forEach(a=>a.dataset.t===st.tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('#fab').hidden=st.tab!=='book';render()}
+addEventListener('hashchange',route);
+function render(){hero();if(st.tab==='book')book();else if(st.tab==='files')docsV();else if(st.tab==='report')rep();else setV()}
+
+/* ---------- selects ---------- */
+$('#ecur').innerHTML=CUR.map(c=>`<option>${c}</option>`).join('');
+$('#emeth').innerHTML=METH.map(c=>`<option>${esc(c)}</option>`).join('');
+function parties(){const s=[...new Set(entries.map(e=>e.party).filter(Boolean))].slice(0,200);$('#parties').innerHTML=s.map(p=>`<option value="${esc(p)}">`).join('')}
+
+function snap(){}
+$('#fq').value=st.q||'';$('#ft').value=st.ft||'all';$('#rp').value=st.rp||'all';
+route();
+
+/* ---------- Supabase connection ---------- */
+const CFG=window.APP_CONFIG||{};
+let sb=null,uid=null;
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch{return''}};
+const conf=()=>({u:(CFG.supabaseUrl||ls('sbUrl')).trim(),k:(CFG.supabaseKey||ls('sbKey')).trim()});
+const URLS=new Map(),cache={},subs={},loads={};
+async function signUrls(paths){const need=[...new Set(paths)].filter(x=>x&&!URLS.has(x));for(let i=0;i<need.length;i+=100){const {data}=await sb.storage.from('files').createSignedUrls(need.slice(i,i+100),60*60*24*7);for(const r of data||[])if(r.signedUrl&&r.path)URLS.set(r.path,r.signedUrl)}}
+const fixF=f=>f&&f.id?{...f,url:URLS.get(f.id)||''}:f;
+const resolveD=d=>{const o={...d};if(Array.isArray(o.files))o.files=o.files.map(fixF);if(o.file)o.file=fixF(o.file);return o};
+const pathsOf=d=>[...((d&&d.files)||[]).map(f=>f.id),d&&d.file&&d.file.id].filter(Boolean);
+const strip=d=>{const o=JSON.parse(JSON.stringify(d));if(Array.isArray(o.files))o.files.forEach(f=>delete f.url);if(o.file)delete o.file.url;return o};
+async function load(coll){const {data,error}=await sb.from('records').select('id,data').eq('coll',coll);if(error)throw error;cache[coll]=new Map(data.map(r=>[r.id,r.data]));await signUrls(data.flatMap(r=>pathsOf(r.data)));emit(coll)}
+function emit(coll){const docsA=[...(cache[coll]||new Map())].map(([id,d])=>({id,exists:true,data:()=>resolveD(d)}));for(const fn of subs[coll]||[])fn(docsA)}
+function listen(coll,fn,err){(subs[coll]??=[]).push(fn);(loads[coll]??=load(coll)).catch(e=>{loads[coll]=null;err&&err({code:'unavailable',message:e.message||String(e)})});if(cache[coll])fn([...cache[coll]].map(([id,d])=>({id,exists:true,data:()=>resolveD(d)})))}
+function mkDoc(coll,id){const ref={id,
+  async set(data){const clean=strip(data);const {error}=await sb.from('records').upsert({user_id:uid,coll,id,data:clean,updated_at:new Date().toISOString()});if(error)throw error;(cache[coll]??=new Map()).set(id,clean);await signUrls(pathsOf(clean));emit(coll)},
+  async update(p){return ref.set({...(cache[coll]?.get(id)||{}),...p})},
+  async delete(){const {error}=await sb.from('records').delete().eq('coll',coll).eq('id',id);if(error)throw error;cache[coll]?.delete(id);emit(coll)},
+  onSnapshot(cb,err){listen(coll,ds=>{const d=ds.find(x=>x.id===id);cb(d?{...d,metadata:{fromCache:false}}:{id,exists:false,data:()=>undefined,metadata:{fromCache:false}})},err);return()=>{}}};return ref}
+const newId=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+function makeDb(){return{
+  collection:c=>({doc:id=>mkDoc(c,id||newId()),onSnapshot(cb,err){listen(c,ds=>cb({docs:ds,metadata:{fromCache:false}}),err);return()=>{}}}),
+  doc:path=>{const [c,id]=path.split('/');return mkDoc(c,id)}}}
+function makeAssets(){return{
+  async upload(blob){let ext=((blob.name||'').includes('.')?blob.name.split('.').pop():(blob.type||'').split('/')[1]||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'bin';
+    const path=uid+'/'+newId()+'.'+ext;const {error}=await sb.storage.from('files').upload(path,blob,{contentType:blob.type||'application/octet-stream',upsert:false});if(error)throw error;
+    await signUrls([path]);return{id:path,url:URLS.get(path)||'',sizeBytes:blob.size,contentType:blob.type||''}},
+  async delete(id){await sb.storage.from('files').remove([id])}}}
+const dlShim={async save({filename,data}){const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};
+dl=dlShim;
+
+async function connect(){
+  const sync=$('#sync');sync.textContent='同步中…';
+  db=makeDb();assets=makeAssets();$('#logout').hidden=false;
+  const fail=e=>{gotE=true;sync.textContent='連線失敗';warn('未能讀取資料：'+(e?.message||'')+'。請檢查網絡後重新整理。');render()};
+  db.collection('entries').onSnapshot(s=>{entries=s.docs.map(d=>({...d.data(),id:d.id}));gotE=true;sync.textContent='已同步';warn('');parties();render()},fail);
+  db.collection('docs').onSnapshot(s=>{docs=s.docs.map(d=>({...d.data(),id:d.id}));if(st.tab==='files')docsV();else if(st.tab==='report')rep()},fail);
+  db.doc('meta/settings').onSnapshot(s=>{settings=s.exists?{...s.data()}:{};applyCats();if(draft&&!$('#ed').hidden){readEd();fillEd()}render()},fail);
+}
+async function refresh(){if(!sb||!uid)return;$('#sync').textContent='同步中…';try{URLS.clear();await Promise.all(['entries','docs','meta'].map(c=>{loads[c]=load(c);return loads[c]}));$('#sync').textContent='已同步'}catch{$('#sync').textContent='未能同步'}}
+let lastR=Date.now();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastR>20000&&!(draft&&!$('#ed').hidden)){lastR=Date.now();refresh()}});
+function client(){const {u,k}=conf();if(!u||!k||!window.supabase)return null;try{return window.supabase.createClient(u,k,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'books-auth'}})}catch{return null}}
+function showLogin(msg){const {u,k}=conf();$('#lcfg').hidden=!!(u&&k);if(!u)$('#lu').value='';$('#lmsg').className='msg err';$('#lmsg').textContent=msg||'';$('#login').hidden=false;$('#sync').textContent='未登入';gotE=true;render()}
+$('#lf').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('#lmsg');m.className='msg';
+  if(!$('#lcfg').hidden){const u=$('#lu').value.trim(),k=$('#lk').value.trim();if(!/^https:\/\/.+/.test(u)||!k){m.className='msg err';m.textContent='請填 Supabase 網址和 key';return}ls('sbUrl',u);ls('sbKey',k)}
+  if(!window.supabase){m.className='msg err';m.textContent='未能載入連線元件，請檢查網絡後重新整理。';return}
+  sb=sb||client();if(!sb){m.className='msg err';m.textContent='Supabase 設定有誤';return}
+  $('#lok').disabled=true;m.textContent='登入中…';
+  const {data,error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});
+  $('#lok').disabled=false;
+  if(error){m.className='msg err';m.textContent=/invalid/i.test(error.message)?'電郵或密碼不正確':'登入失敗：'+error.message;if(!CFG.supabaseUrl&&/fetch|network/i.test(error.message)){$('#lcfg').hidden=false}return}
+  uid=data.user.id;$('#lp').value='';$('#login').hidden=true;connect()});
+$('#logout').onclick=async()=>{if(!(await ask('登出這部裝置？')))return;try{await sb?.auth.signOut()}catch{}location.reload()};
+(async()=>{
+  if(!window.supabase){showLogin('未能載入連線元件，請檢查網絡後重新整理。');return}
+  sb=client();if(!sb){showLogin();return}
+  try{const {data}=await sb.auth.getSession();if(data?.session){uid=data.session.user.id;connect();return}}catch{}
+  showLogin();
+})();
+}
+</script>
+</body>
+</html>
