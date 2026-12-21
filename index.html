@@ -233,7 +233,7 @@ tr.sec td{padding-top:16px;font-weight:600;border-bottom:0}
 
 <div class="fab" id="fab">
   <button class="pri" id="addcam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍單記帳</button>
-  <button id="add" style="background:#111214;color:#fff;border-color:#111214">＋ 記一筆</button>
+  <button id="add" style="background:#111214;color:#fff;border-color:#4a4d53">＋ 記一筆</button>
 </div>
 
 <div class="ov" id="ed" hidden>
@@ -244,6 +244,7 @@ tr.sec td{padding-top:16px;font-weight:600;border-bottom:0}
       <button type="button" data-v="income">收入</button>
       <button type="button" data-v="transfer">資金往來</button>
     </div>
+    <label style="margin-bottom:14px;font-size:15px;color:var(--ink);font-weight:500">單據 / 交易日期（不是今天的話請改）<input id="edate" type="date" required style="font-size:18px"></label>
     <div class="att">
       <div class="btns">
         <label class="filebtn pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍單據<input id="ecam" type="file" accept="image/*" capture="environment"></label>
@@ -254,7 +255,6 @@ tr.sec td{padding-top:16px;font-weight:600;border-bottom:0}
       <p class="msg" id="emsg">附上單據相片或 PDF。可一次上傳多張。</p>
     </div>
     <div class="grid">
-      <label>日期<input id="edate" type="date" required></label>
       <label>會計科目<select id="ecat"></select></label>
       <label>金額<input id="eamt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></label>
       <label>貨幣<select id="ecur"></select></label>
@@ -466,7 +466,7 @@ $('#eai').onclick=async()=>{
       if(METH.includes(j.method))draft.method=j.method;
       fillEd();snap();m.textContent='AI 已填入，請核對金額、日期和類別後儲存。'+(draft.cur!=='HKD'?' 外幣請填匯率。':'');
     }else m.textContent='AI 讀不到內容，請手動填寫。';
-  }catch(e){m.className='msg err';m.textContent=e?.code==='not_granted'?'未允許使用 AI，請手動填寫。':e?.code==='rate_limited'?'AI 使用次數暫時已滿，請稍後再試或手動填寫。':'AI 讀取失敗，請手動填寫。';if(e?.code==='not_granted'){aiOK=false;thumbs()}}
+  }catch(e){m.className='msg err';m.textContent=e?.code==='not_granted'?'未允許使用 AI，請手動填寫。':e?.code==='rate_limited'?'AI 使用次數暫時已滿，請稍後再試或手動填寫。':e?.code==='no_api_key'?'AI 讀取尚未設定好（缺少 API key），請先手動填寫。':e?.code==='bad_api_key'?'AI 的 API key 無效，請檢查設定。':'AI 讀取失敗，請手動填寫。';if(e?.code==='not_granted'){aiOK=false;thumbs()}}
   finally{b.disabled=false}
 };
 
@@ -690,10 +690,17 @@ function makeAssets(){return{
   async delete(id){await sb.storage.from('files').remove([id])}}}
 const dlShim={async save({filename,data}){const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};
 dl=dlShim;
+async function toJpegB64(blob){let b=blob;try{const bmp=await createImageBitmap(blob);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))||blob}catch{}
+  const buf=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<buf.length;i+=0x8000)s+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));return{data:btoa(s),type:b.type||'image/jpeg'}}
+const aiShim={async json(_prompt,{images}={}){const img=images&&images[0];if(!img)throw{code:'bad'};const {data,type}=await toJpegB64(img);
+  const {data:res,error}=await sb.functions.invoke('read-receipt',{body:{image:data,mediaType:type,categories:[...CAT.expense,...CAT.income],methods:METH}});
+  if(error){let code='upstream_error';try{const j=await error.context?.json?.();code=j?.error||code}catch{}throw{code}}
+  if(res?.result&&res.result.amount===0)res.result.amount=null;return res?.result}};
 
 async function connect(){
   const sync=$('#sync');sync.textContent='同步中…';
   db=makeDb();assets=makeAssets();$('#logout').hidden=false;
+  sample=aiShim;aiOK=true;
   const fail=e=>{gotE=true;sync.textContent='連線失敗';warn('未能讀取資料：'+(e?.message||'')+'。請檢查網絡後重新整理。');render()};
   db.collection('entries').onSnapshot(s=>{entries=s.docs.map(d=>({...d.data(),id:d.id}));gotE=true;sync.textContent='已同步';warn('');parties();render()},fail);
   db.collection('docs').onSnapshot(s=>{docs=s.docs.map(d=>({...d.data(),id:d.id}));if(st.tab==='files')docsV();else if(st.tab==='report')rep()},fail);
