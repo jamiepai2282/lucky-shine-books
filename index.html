@@ -59,7 +59,21 @@ main{padding-top:16px}
 .month{margin:18px 0 6px;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut);flex-wrap:wrap}
 .month b{color:var(--ink);font-weight:600}
 .list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.row{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 14px;font-weight:400}
+.row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.row .rm{flex:1;display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;text-align:start;border:0;border-radius:0;background:transparent;padding:10px 6px 10px 14px;font-weight:400}
+.row .ra{display:flex;gap:2px;padding-inline-end:6px;flex:none}
+.row .ra button{min-height:36px;padding:4px 8px;font-size:13px;font-weight:500;border-color:var(--line);background:transparent;color:var(--mut)}
+.row .ra button.dl{color:#d22}
+@media(max-width:420px){.row .ra{flex-direction:column}.row .ra button{min-height:32px;padding:2px 8px}}
+details.lg{border-top:1px solid var(--line)}details.lg:first-of-type{border-top:0}
+details.lg summary{cursor:pointer;padding:10px 0;display:flex;justify-content:space-between;gap:10px;list-style:none}
+details.lg summary::-webkit-details-marker{display:none}
+details.lg summary::before{content:'▸';color:var(--mut);margin-inline-end:4px}details.lg[open] summary::before{content:'▾'}
+details.lg summary span:first-child{flex:1}
+details.lg table{margin-bottom:12px;font-size:14px}
+tr[data-id]{cursor:pointer}tr[data-id]:hover td{background:var(--soft)}
+.scroll{overflow-x:auto}
+.h2{font-size:20px;margin-bottom:6px}
 .row:last-child{border-bottom:0}
 .row:hover{background:var(--soft)}
 .row .d{color:var(--mut);font-size:14px}
@@ -194,7 +208,7 @@ tr.sec td{padding-top:16px;font-weight:600;border-bottom:0}
     <div id="rep"></div>
     <div class="card">
       <h2 style="font-size:20px;margin-bottom:6px">交給會計師</h2>
-      <p class="note" style="margin-top:0">Excel 報表包括摘要、明細、收入、支出、月度、董事代付和文件清單。全套 ZIP 另外附上所有單據相片和公司文件，檔名以帳目編號開頭，方便對單。</p>
+      <p class="note" style="margin-top:0">Excel 報表包括損益摘要、資產負債表、銀行及現金、應收應付、董事往來、分類帳、全部明細和文件清單。全套 ZIP 另外附上所有單據相片和公司文件，檔名以帳目編號開頭，方便對單。</p>
       <div class="exp" id="exbtns">
         <button class="pri" id="xx">下載 Excel 報表</button>
         <button id="xz">下載全套 ZIP（報表＋單據＋文件）</button>
@@ -264,6 +278,9 @@ tr.sec td{padding-top:16px;font-weight:600;border-bottom:0}
       <label class="full">說明<input id="edesc" type="text" placeholder="例如：1月份辦公室租金"></label>
       <label id="emethl">付款方式<select id="emeth"></select></label>
       <label>發票 / 單據號碼<input id="eref" type="text"></label>
+      <label id="estatl">收款狀態<select id="estat"><option value="paid">已收款</option><option value="unpaid">未收款</option></select></label>
+      <label id="epdl">實際收款日期<input id="epd" type="date"></label>
+      <label id="edirl" class="full">資金方向<select id="edir"><option value="in">存入公司（公司收到錢）</option><option value="out">從公司付出（公司付出錢）</option></select></label>
       <label class="full">備註<textarea id="enote" rows="2"></textarea></label>
     </div>
     <datalist id="parties"></datalist>
@@ -380,9 +397,11 @@ function book(){
     return `<div class="month"><b>${esc(m.replace('-',' 年 '))} 月</b><span class="num">收入 ${money(i)} · 支出 ${money(x)}</span></div><div class="list">`+a.map(e=>{
       const nf=(e.files||[]).length,cls=e.type==='income'?'in':e.type==='transfer'?'tr':'';
       const sign=e.type==='income'?'+':e.type==='expense'?'−':'';
-      return `<button class="row" data-id="${esc(e.id)}"><span class="d num">${esc((e.date||'').slice(5).replace('-','/'))}</span><span class="m"><b>${esc(label(e))}</b><small>${esc(e.no||'')} · ${esc(e.cat||'')}${e.method?' · '+esc(e.method):''}</small>${e.type!=='transfer'&&!nf?'<span class="tag miss">缺單據</span>':nf?`<span class="tag">附件 ${nf}</span>`:''}${e.method==='董事代付'?'<span class="tag">董事代付</span>':''}</span><span class="a num ${cls}">${sign}${money(hkdOf(e))}${e.cur&&e.cur!=='HKD'?`<small>${esc(e.cur)} ${money(e.amount)}</small>`:''}</span></button>`}).join('')+'</div>'}).join('');
+      return `<div class="row" data-id="${esc(e.id)}"><button class="rm" data-op="ed"><span class="d num">${esc((e.date||'').slice(5).replace('-','/'))}</span><span class="m"><b>${esc(label(e))}</b><small>${esc(e.no||'')} · ${esc(e.cat||'')}${e.method?' · '+esc(e.method):''}</small>${e.type!=='transfer'&&!nf?'<span class="tag miss">缺單據</span>':nf?`<span class="tag">附件 ${nf}</span>`:''}${e.method==='董事代付'?'<span class="tag">董事代付</span>':''}${e.unpaid?`<span class="tag miss">${e.type==='income'?'未收款':'未付款'}</span>`:''}</span><span class="a num ${cls}">${sign}${money(hkdOf(e))}${e.cur&&e.cur!=='HKD'?`<small>${esc(e.cur)} ${money(e.amount)}</small>`:''}</span></button><span class="ra"><button data-op="ed" aria-label="編輯 ${esc(e.no||'')}">編輯</button><button data-op="del" class="dl" aria-label="刪除 ${esc(e.no||'')}">刪除</button></span></div>`}).join('')+'</div>'}).join('');
 }
-$('#book').addEventListener('click',e=>{const b=e.target.closest('.row');if(b){const x=entries.find(z=>z.id===b.dataset.id);if(x)openEd(x)}});
+$('#book').addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(!b)return;const r=b.closest('.row'),x=entries.find(z=>z.id===r?.dataset.id);if(!x)return;if(b.dataset.op==='del')delEntry(x);else openEd(x)});
+async function delEntry(d){if(!db)return false;if(!(await ask('刪除帳目 '+(d.no||'')+'（'+label(d)+'，HK$ '+money(hkdOf(d))+'）？附上的單據亦會一併刪除，不能復原。')))return false;
+  try{await db.collection('entries').doc(d.id).delete();for(const f of d.files||[])try{await assets?.delete(f.id)}catch{}return true}catch{warn('刪除失敗，請再試一次。');return false}}
 $('#fq').addEventListener('input',e=>{st.q=e.target.value;book()});
 $('#ft').addEventListener('change',e=>{st.ft=e.target.value;book()});
 $('#fm').addEventListener('change',e=>{st.fm=e.target.value;book()});
@@ -390,7 +409,7 @@ $('#fm').addEventListener('change',e=>{st.fm=e.target.value;book()});
 /* ---------- editor ---------- */
 function blank(type){return{id:'',type:type||'expense',date:today(),amount:'',cur:'HKD',rate:'',cat:'',party:'',desc:'',method:type==='income'?'公司銀行轉帳':'公司銀行轉帳',ref:'',note:'',files:[]}}
 function openEd(e,opts={}){
-  draft=e?JSON.parse(JSON.stringify(e)):blank();draft._new=!e;
+  draft=e?JSON.parse(JSON.stringify(e)):blank();draft._new=!e;draft._dirSet=!!(e&&e.dir);
   $('#ed').hidden=false;$('#edt').textContent=e?('修改 '+(e.no||'')):'記一筆';$('#edel').hidden=!e;$('#esave').textContent='';
   $('#emsg').textContent='附上單據相片或 PDF。可一次上傳多張。';$('#emsg').className='msg';
   fillEd();
@@ -404,10 +423,15 @@ function fillEd(){
   $('#eparty').value=d.party||'';$('#edesc').value=d.desc||'';$('#emeth').value=d.method||'';$('#eref').value=d.ref||'';$('#enote').value=d.note||'';
   $('#epartyl').firstChild.textContent=d.type==='income'?'客戶 / 付款人':d.type==='expense'?'供應商 / 收款人':'對方（例如董事姓名、銀行）';
   $('#emethl').firstChild.textContent=d.type==='income'?'收款方式':'付款方式';
+  const inc=d.type==='income',tr=d.type==='transfer',o=$('#estat').options;
+  $('#estatl').firstChild.textContent=inc?'收款狀態':'付款狀態';o[0].text=inc?'已收款':'已付款';o[1].text=inc?'未收款（應收帳款）':'未付款（應付帳款）';
+  $('#estat').value=d.unpaid?'unpaid':'paid';$('#epd').value=d.paidDate||'';$('#epdl').firstChild.textContent=inc?'實際收款日期（同單據日期可留空）':'實際付款日期（同單據日期可留空）';
+  $('#estatl').hidden=tr;$('#epdl').hidden=tr||!!d.unpaid;$('#edirl').hidden=!tr;
+  if(tr){if(!d.dir)d.dir=defDir($('#ecat').value);$('#edir').value=d.dir}
   rateUI();thumbs();
 }
 function rateUI(){const c=$('#ecur').value;$('#eratel').hidden=c==='HKD';const a=+$('#eamt').value||0,r=c==='HKD'?1:(+$('#erate').value||0);$('#ehkd').textContent=c==='HKD'?'':(r?'折合港幣 HK$ '+money(a*r):'請填匯率，報表會以港幣計算')}
-function readEd(){const d=draft;Object.assign(d,{date:$('#edate').value,cat:$('#ecat').value,amount:$('#eamt').value,cur:$('#ecur').value,rate:$('#erate').value,party:$('#eparty').value.trim(),desc:$('#edesc').value.trim(),method:$('#emeth').value,ref:$('#eref').value.trim(),note:$('#enote').value.trim()})}
+function readEd(){const d=draft;Object.assign(d,{date:$('#edate').value,cat:$('#ecat').value,amount:$('#eamt').value,cur:$('#ecur').value,rate:$('#erate').value,party:$('#eparty').value.trim(),desc:$('#edesc').value.trim(),method:$('#emeth').value,ref:$('#eref').value.trim(),note:$('#enote').value.trim(),unpaid:$('#estat').value==='unpaid',paidDate:$('#epd').value,dir:$('#edir').value})}
 function thumbs(){
   $('#ethumbs').innerHTML=(draft.files||[]).map((f,i)=>`<div class="th" title="${esc(f.name)}">${isImg(f)?`<img src="${esc(f.url)}" alt="${esc(f.name)}" data-i="${i}">`:`<button type="button" class="th" data-i="${i}" style="border:0;width:100%;height:100%">${esc((f.name||'').split('.').pop().toUpperCase()||'檔案')}</button>`}<button type="button" class="x" data-x="${i}" aria-label="移除">×</button></div>`).join('');
   $('#eai').hidden=!(aiOK&&(draft.files||[]).some(isImg));
@@ -417,6 +441,9 @@ $('#ethumbs').addEventListener('click',async e=>{
   const v=e.target.closest('[data-i]');if(v)view(draft.files[+v.dataset.i]);
 });
 $('#etype').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;readEd();draft.type=b.dataset.v;draft.cat='';fillEd();snap()});
+$('#ecat').addEventListener('change',()=>{if(draft?.type==='transfer'&&!draft._dirSet){$('#edir').value=defDir($('#ecat').value)}});
+$('#edir').addEventListener('change',()=>{if(draft)draft._dirSet=true});
+$('#estat').addEventListener('change',()=>{const un=$('#estat').value==='unpaid';$('#epdl').hidden=un;if(!un&&draft&&!draft._new&&entries.find(e=>e.id===draft.id)?.unpaid&&!$('#epd').value)$('#epd').value=today()});
 $('#ecur').addEventListener('change',rateUI);$('#eamt').addEventListener('input',rateUI);$('#erate').addEventListener('input',rateUI);
 $('#edf').addEventListener('input',()=>{readEd();snap()});
 const closeEd=()=>{$('#ed').hidden=true;draft=null;snap()};
@@ -476,7 +503,7 @@ $('#edf').addEventListener('submit',async ev=>{
   if(!d.date){m.textContent='請填日期';return}
   const amt=+d.amount;if(!(amt>0)){m.textContent='請填金額';return}
   if(d.cur!=='HKD'&&!(+d.rate>0)){m.textContent='外幣請填匯率';return}
-  const rec={type:d.type,date:d.date,amount:r2(amt),cur:d.cur,rate:d.cur==='HKD'?1:+d.rate,hkd:r2(amt*(d.cur==='HKD'?1:+d.rate)),cat:d.cat,party:d.party,desc:d.desc,method:d.method,ref:d.ref,note:d.note,files:d.files.map(({id,url,name,type,size})=>({id,url,name,type,size})),updated:new Date().toISOString()};
+  const rec={type:d.type,date:d.date,amount:r2(amt),cur:d.cur,rate:d.cur==='HKD'?1:+d.rate,hkd:r2(amt*(d.cur==='HKD'?1:+d.rate)),cat:d.cat,party:d.party,desc:d.desc,method:d.method,ref:d.ref,note:d.note,...(d.type==='transfer'?{dir:d.dir==='out'?'out':'in'}:{unpaid:!!d.unpaid,paidDate:!d.unpaid&&d.paidDate&&d.paidDate!==d.date?d.paidDate:''}),files:d.files.map(({id,url,name,type,size})=>({id,url,name,type,size})),updated:new Date().toISOString()};
   const old=entries.find(e=>e.id===d.id);
   if(old&&old.type===d.type&&old.no)rec.no=old.no;else rec.no=nextNo(d.type);
   rec.created=old?.created||rec.updated;
@@ -486,8 +513,7 @@ $('#edf').addEventListener('submit',async ev=>{
   finally{$('#eok').disabled=false}
 });
 function nextNo(t){const p=PFX[t];let mx=0;for(const e of entries){const m=/^([RPT])-(\d+)$/.exec(e.no||'');if(m&&m[1]===p)mx=Math.max(mx,+m[2])}return p+'-'+String(mx+1).padStart(4,'0')}
-$('#edel').onclick=async()=>{if(!draft?.id)return;if(!(await ask('刪除帳目 '+(draft.no||'')+'？附上的單據亦會一併刪除，不能復原。')))return;
-  const d=draft;try{await db.collection('entries').doc(d.id).delete();for(const f of d.files||[])try{await assets?.delete(f.id)}catch{}closeEd()}catch{$('#esave').textContent='刪除失敗'}};
+$('#edel').onclick=async()=>{if(!draft?.id)return;const d=entries.find(e=>e.id===draft.id);if(d&&await delEntry(d))closeEd()};
 
 /* lightbox */
 function view(f){if(!f)return;$('#lbn').textContent=f.name||'';$('#lbc').innerHTML=isImg(f)?`<img src="${esc(f.url)}" alt="${esc(f.name)}">`:`<p><a href="${esc(f.url)}" target="_blank" rel="noopener">開啟 ${esc(f.name)}</a></p>`;$('#lb').hidden=false}
@@ -525,6 +551,29 @@ function period(){
   }
   return{f,to,name};
 }
+/* double-entry postings: + = debit (asset up / liability or income down) */
+const ACC={bank:['銀行存款','A'],cash:['現金','A'],other:['其他收付方式','A'],ar:['應收帳款','A'],fa:['固定資產（成本）','A'],dir:['董事往來','X'],oth:['其他資金往來','X'],card:['公司信用卡（未還款）','L'],ap:['應付帳款','L'],loan:['銀行貸款','L'],cap:['股本','E'],pl:['累計損益','E']};
+const CASHA=['bank','cash','other','card'];
+const MACC={'公司銀行轉帳':'bank','公司支票':'bank','FPS 轉數快':'bank','現金':'cash','公司信用卡':'card','董事代付':'dir'};
+const mAcc=m=>MACC[m]||'other';
+function tAcc(n){n=n||'';const c=codeOf('transfer',n);if(/董事/.test(n))return'dir';if(c[0]==='3'||/股本|注資/.test(n))return'cap';if(/貸款/.test(n))return'loan';if(/戶口之間|銀行轉帳/.test(n))return'bank';return'oth'}
+function defDir(n){return/償還|還款|借給|股息|派息|提取/.test(n||'')?'out':'in'}
+function posts(e){const v=hkdOf(e),P=[],add=(a,x,d)=>P.push({a,v:x,d:d||e.date||'',e});
+  if(e.type==='transfer'){const s=(e.dir||defDir(e.cat))==='out'?-1:1;add(mAcc(e.method),s*v);add(tAcc(e.cat),-s*v);return P}
+  const inc=e.type==='income',s=inc?1:-1;
+  add(inc||!isCap(e.cat)?'pl':'fa',-s*v);
+  const cash=mAcc(e.method),x=inc?'ar':'ap';
+  if(e.unpaid)add(x,s*v);
+  else if(e.paidDate&&e.paidDate>e.date){add(x,s*v);add(x,-s*v,e.paidDate);add(cash,s*v,e.paidDate)}
+  else add(cash,s*v);
+  return P}
+const balAt=(P,a,d)=>P.reduce((t,p)=>p.a===a&&(!d||p.d<=d)?t+p.v:t,0);
+const before=(P,a,d)=>d?P.reduce((t,p)=>p.a===a&&p.d<d?t+p.v:t,0):0;
+function ledger(P,a,p){const open=before(P,a,p.f);let run=open,inn=0,out=0;
+  const rows=P.filter(x=>x.a===a&&(!p.f||x.d>=p.f)&&(!p.to||x.d<=p.to)).sort((x,y)=>x.d.localeCompare(y.d)||(x.e.no||'').localeCompare(y.e.no||'')).map(x=>{run+=x.v;if(x.v>0)inn+=x.v;else out-=x.v;return{...x,run}});
+  return{open,rows,inn,out,close:run}}
+function outstanding(P,a,to){const m=new Map();for(const p of P)if(p.a===a&&(!to||p.d<=to))m.set(p.e,(m.get(p.e)||0)+p.v);return[...m].filter(([,v])=>Math.abs(v)>.004).map(([e,v])=>({e,v:Math.abs(v)})).sort((x,y)=>(x.e.date||'').localeCompare(y.e.date||''))}
+const days=(a,b)=>Math.max(0,Math.round((new Date(b)-new Date(a))/864e5));
 function inP(e,p){return(!p.f||e.date>=p.f)&&(!p.to||e.date<=p.to)}
 function calc(){
   const p=period(),es=sortE(entries.filter(e=>inP(e,p)));
@@ -534,8 +583,21 @@ function calc(){
   const dir=es.filter(e=>e.method==='董事代付'),td=dir.reduce((a,e)=>a+hkdOf(e),0);
   const miss=es.filter(e=>e.type!=='transfer'&&!(e.files||[]).length);
   const mon={};for(const e of es){const m=e.date.slice(0,7);mon[m]??={i:0,x:0};if(e.type==='income')mon[m].i+=hkdOf(e);else if(e.type==='expense'&&!isCap(e.cat))mon[m].x+=hkdOf(e)}
-  return{p,es,inc,exp,tr,capex,capx,ti,tx,net:ti-tx,dir,td,miss,mon};
+  const P=entries.flatMap(posts),to=p.to||today();
+  const bs={};for(const a of Object.keys(ACC))bs[a]=r2(balAt(P,a,to));
+  const L={};for(const a of [...CASHA,'dir'])L[a]=ledger(P,a,p);
+  const arL=outstanding(P,'ar',to),apL=outstanding(P,'ap',to);
+  const gl=[];for(const t of ['income','expense','transfer']){const g={};for(const e of es)if(e.type===t)(g[e.cat||'未分類']??=[]).push(e);for(const [k,a] of Object.entries(g).sort((x,y)=>(codeOf(t,x[0])||'z').localeCompare(codeOf(t,y[0])||'z'))){let run=0;gl.push({t,k,rows:a.map(e=>({e,v:hkdOf(e),run:run+=hkdOf(e)})),tot:run})}}
+  return{p,es,inc,exp,tr,capex,capx,ti,tx,net:ti-tx,dir,td,miss,mon,P,to,bs,L,arL,apL,gl};
 }
+function bsheet(c){const A=[],Lb=[],E=[],b=c.bs;
+  for(const [k,[n,t]] of Object.entries(ACC)){const v=b[k];if(Math.abs(v)<.005&&!['bank','cash'].includes(k))continue;
+    if(t==='A')A.push([n,v]);else if(t==='L')Lb.push([n,-v]);else if(t==='E')E.push([k==='pl'?'累計損益（括號 = 虧損）':n,-v]);
+    else if(v>=0)A.push([n+(k==='dir'?'（董事欠公司）':''),v]);else Lb.push([n+(k==='dir'?'（公司欠董事）':''),-v])}
+  if(!E.some(r=>r[0]==='股本'))E.unshift(['股本',0]);
+  const sum=a=>a.reduce((t,r)=>t+r[1],0);return{A,L:Lb,E,ta:sum(A),tl:sum(Lb),te:sum(E)}}
+const sgn=v=>(v<0?'(':'')+money(Math.abs(v))+(v<0?')':'');
+const who=e=>esc(e.party||e.desc||e.cat||'');
 function rep(){
   const sel=$('#rp');sel.querySelector('[value=first]').disabled=!S().ye;
   const c=calc(),p=c.p;
@@ -563,15 +625,65 @@ function rep(){
   <p class="note">此為管理用摘要，最終帳目以會計師編製及核數為準。</p></div>
   <div class="card"><h2 style="font-size:20px;margin-bottom:8px">每月收支</h2>
   ${ms.length?ms.map(([m,v])=>`<div class="mrow"><span class="num">${esc(m)}</span><div class="bars"><i style="width:${v.i/mx*100}%;background:var(--in)" title="收入 ${money(v.i)}"></i><i style="width:${v.x/mx*100}%;background:var(--acc)" title="支出 ${money(v.x)}"></i><small class="num">收 ${money(v.i)} · 支 ${money(v.x)}</small></div></div>`).join(''):'<p class="note">沒有資料</p>'}
-  </div>`;
+  </div>`+extra(c);
   $('#gomiss')?.addEventListener('click',()=>{st.ft='miss';$('#ft').value='miss';st.fm='';$('#fm').value='';location.hash='book'});
 }
+function extra(c){
+  const B=bsheet(c),to=c.to.replaceAll('-','/');
+  const bsr=a=>a.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n num">${sgn(v)}</td></tr>`).join('')||'<tr><td colspan="2" class="note">沒有</td></tr>';
+  const ok=Math.abs(B.ta-B.tl-B.te)<.01;
+  const cashRows=CASHA.filter(a=>['bank','cash'].includes(a)||c.L[a].rows.length||Math.abs(c.L[a].close)>.004);
+  const sg=a=>a==='card'?-1:1;
+  const mv=(a,hIn,hOut,s)=>{const l=c.L[a];return`<div class="scroll"><table><thead><tr><th>日期</th><th>編號</th><th>對方 / 說明</th><th class="n">${hIn}</th><th class="n">${hOut}</th><th class="n">結餘</th></tr></thead><tbody>
+    <tr><td colspan="5">期初結餘</td><td class="n num">${sgn(s*l.open)}</td></tr>
+    ${l.rows.map(r=>`<tr data-id="${esc(r.e.id)}"><td class="num">${esc(r.d)}</td><td>${esc(r.e.no||'')}</td><td>${who(r.e)}</td><td class="n num">${s*r.v>0?money(s*r.v):''}</td><td class="n num">${s*r.v<0?money(-s*r.v):''}</td><td class="n num">${sgn(s*r.run)}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="5">期末結餘</td><td class="n num">${sgn(s*l.close)}</td></tr></tbody></table></div>`};
+  const os=(a,lab,none)=>a.length?`<div class="scroll"><table><thead><tr><th>日期</th><th>編號</th><th>${lab}</th><th class="n">金額</th><th class="n">已過天數</th></tr></thead><tbody>${a.map(r=>`<tr data-id="${esc(r.e.id)}"><td class="num">${esc(r.e.date)}</td><td>${esc(r.e.no||'')}</td><td>${who(r.e)}</td><td class="n num">${money(r.v)}</td><td class="n num">${days(r.e.date,c.to)}</td></tr>`).join('')}<tr class="tot"><td colspan="3">合計</td><td class="n num">${money(a.reduce((t,r)=>t+r.v,0))}</td><td></td></tr></tbody></table></div>`:`<p class="note">${none}</p>`;
+  const d=c.L.dir,dc=-d.close;
+  return`
+  <div class="card"><h2 class="h2">資產負債表（截至 ${esc(to)}）</h2>
+  <table><tbody>
+   <tr class="sec"><td colspan="2">資產</td></tr>${bsr(B.A)}<tr class="tot"><td>資產合計</td><td class="n num">${sgn(B.ta)}</td></tr>
+   <tr class="sec"><td colspan="2">負債</td></tr>${bsr(B.L)}<tr class="tot"><td>負債合計</td><td class="n num">${sgn(B.tl)}</td></tr>
+   <tr class="tot"><td>資產淨值</td><td class="n num">${sgn(B.ta-B.tl)}</td></tr>
+   <tr class="sec"><td colspan="2">權益</td></tr>${bsr(B.E)}<tr class="tot"><td>權益合計</td><td class="n num">${sgn(B.te)}</td></tr>
+  </tbody></table>
+  <p class="note">${ok?'':'⚠ 資產淨值與權益不相符，請檢查帳目。 '}由成立日起累計計算，未計折舊及利得稅。股本如已注入，請記一筆「資金往來 › 股本注資」。銀行結餘應與銀行月結單相符，如不符代表有帳目漏記。</p></div>
+
+  <div class="card"><h2 class="h2">銀行及現金結餘</h2>
+  <p class="note" style="margin-top:0">${esc((c.p.f||'最早').replaceAll('-','/'))} 至 ${esc(to)}。按付款方式歸類：公司銀行轉帳、支票及 FPS 計入「銀行存款」。</p>
+  <div class="scroll"><table><thead><tr><th>戶口</th><th class="n">期初</th><th class="n">存入</th><th class="n">支出</th><th class="n">期末</th></tr></thead><tbody>
+  ${cashRows.map(a=>{const l=c.L[a],s=sg(a);return`<tr><td>${esc(ACC[a][0])}</td><td class="n num">${sgn(s*l.open)}</td><td class="n num">${money(s>0?l.inn:l.out)}</td><td class="n num">${money(s>0?l.out:l.inn)}</td><td class="n num"><b>${sgn(s*l.close)}</b></td></tr>`}).join('')}
+  </tbody></table></div>
+  ${cashRows.map(a=>`<details class="lg"><summary><span>${esc(ACC[a][0])} 逐筆明細</span><small>${c.L[a].rows.length} 筆</small></summary>${mv(a,a==='card'?'還款':'存入',a==='card'?'簽帳':'支出',sg(a))}</details>`).join('')}
+  </div>
+
+  <div class="card"><h2 class="h2">應收帳款（截至 ${esc(to)}）</h2>${os(c.arL,'客戶','沒有未收的款項。')}
+  <h2 class="h2" style="margin-top:18px">應付帳款（截至 ${esc(to)}）</h2>${os(c.apL,'供應商','沒有未付的款項。')}
+  <p class="note">記帳時把「收款 / 付款狀態」揀「未收款」或「未付款」，就會列在這裡。收到或付清後打開該筆改為「已收款 / 已付款」並填上實際日期。</p></div>
+
+  <div class="card"><h2 class="h2">董事往來</h2>
+  <p class="note" style="margin-top:0">包括董事代付的開支、董事借給公司的錢、公司還款或借給董事的錢。</p>
+  <div class="kpis" style="margin-bottom:8px"><div><small>期初</small><span class="num">${-d.open>=0?'公司欠董事 ':'董事欠公司 '}${money(Math.abs(d.open))}</span></div><div><small>期末（截至 ${esc(to)}）</small><span class="big num">${money(Math.abs(dc))}</span><small>${dc>=0?'公司欠董事':'董事欠公司'}</small></div></div>
+  ${d.rows.length?`<div class="scroll"><table><thead><tr><th>日期</th><th>編號</th><th>說明</th><th class="n">公司欠董事增加</th><th class="n">減少</th><th class="n">結欠</th></tr></thead><tbody>
+   <tr><td colspan="5">期初結欠</td><td class="n num">${sgn(-d.open)}</td></tr>
+   ${d.rows.map(r=>`<tr data-id="${esc(r.e.id)}"><td class="num">${esc(r.d)}</td><td>${esc(r.e.no||'')}</td><td>${esc(r.e.desc||r.e.party||r.e.cat||'')}<br><small>${esc(r.e.cat||'')}</small></td><td class="n num">${r.v<0?money(-r.v):''}</td><td class="n num">${r.v>0?money(r.v):''}</td><td class="n num">${sgn(-r.run)}</td></tr>`).join('')}
+   <tr class="tot"><td colspan="5">期末結欠（正數 = 公司欠董事）</td><td class="n num">${sgn(dc)}</td></tr></tbody></table></div>`:'<p class="note">期內沒有董事往來。</p>'}
+  </div>
+
+  <div class="card"><h2 class="h2">分類帳</h2>
+  <p class="note" style="margin-top:0">每個會計科目在期內的逐筆明細。點任何一行可以打開修改。</p>
+  ${c.gl.length?c.gl.map(g=>`<details class="lg"><summary><span>${esc(catLab(g.t,g.k))} <small>${TYPE[g.t]}</small></span><span class="num">${g.rows.length} 筆 · ${money(g.tot)}</span></summary><div class="scroll"><table><thead><tr><th>日期</th><th>編號</th><th>對方 / 說明</th><th class="n">金額</th><th class="n">累計</th></tr></thead><tbody>${g.rows.map(r=>`<tr data-id="${esc(r.e.id)}"><td class="num">${esc(r.e.date)}</td><td>${esc(r.e.no||'')}</td><td>${who(r.e)}${r.e.desc&&r.e.party?`<br><small>${esc(r.e.desc)}</small>`:''}</td><td class="n num">${money(r.v)}</td><td class="n num">${money(r.run)}</td></tr>`).join('')}</tbody></table></div></details>`).join(''):'<p class="note">沒有資料</p>'}
+  </div>`;
+}
+$('#rep').addEventListener('click',e=>{const t=e.target.closest('tr[data-id]');if(!t)return;const x=entries.find(z=>z.id===t.dataset.id);if(x)openEd(x)});
 $('#rp').addEventListener('change',e=>{st.rp=e.target.value;if(st.rp==='custom'){const p=calc().p;st.rf=st.rf||$('#rf').value||p.f;st.rt=st.rt||$('#rt').value||p.to}rep();snap()});
 $('#rf').addEventListener('change',e=>{st.rf=e.target.value;rep();snap()});$('#rt').addEventListener('change',e=>{st.rt=e.target.value;rep();snap()});
 
 /* exports */
-const COLS=['編號','日期','類型','科目編號','會計科目','對方','說明','發票/單據號碼','付款方式','原幣','原幣金額','匯率','港幣金額','附件數','附件檔名','備註'];
-const rowOf=e=>[e.no||'',e.date||'',TYPE[e.type]||'',codeOf(e.type,e.cat),e.cat||'',e.party||'',e.desc||'',e.ref||'',e.method||'',e.cur||'HKD',r2(e.amount),+e.rate||1,hkdOf(e),(e.files||[]).length,(e.files||[]).map((f,i)=>attName(e,f,i)).join(' / '),e.note||''];
+const COLS=['編號','日期','類型','科目編號','會計科目','對方','說明','發票/單據號碼','付款方式','收付狀態','原幣','原幣金額','匯率','港幣金額','附件數','附件檔名','備註'];
+const statOf=e=>e.type==='transfer'?((e.dir||defDir(e.cat))==='out'?'付出':'存入'):e.unpaid?(e.type==='income'?'未收款':'未付款'):e.paidDate?'已於 '+e.paidDate+(e.type==='income'?' 收款':' 付款'):'已完成';
+const rowOf=e=>[e.no||'',e.date||'',TYPE[e.type]||'',codeOf(e.type,e.cat),e.cat||'',e.party||'',e.desc||'',e.ref||'',e.method||'',statOf(e),e.cur||'HKD',r2(e.amount),+e.rate||1,hkdOf(e),(e.files||[]).length,(e.files||[]).map((f,i)=>attName(e,f,i)).join(' / '),e.note||''];
 const safe=s=>String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80);
 const attName=(e,f,i)=>`${e.no||'X'}_${i+1}_${safe(f.name)}`;
 const fileTag=p=>`${(p.f||'start').replaceAll('-','')}-${(p.to||today()).replaceAll('-','')}`;
@@ -584,7 +696,7 @@ async function xlsx(c){
   const so=(o,t)=>Object.entries(o).sort((a,b)=>(codeOf(t,a[0])||'z').localeCompare(codeOf(t,b[0])||'z'));for(const [k,v] of so(c.inc,'income'))sum.push(['  '+catLab('income',k),r2(v)]);sum.push(['收入合計',r2(c.ti)],[],['支出','']);
   for(const [k,v] of so(c.exp,'expense'))sum.push(['  '+catLab('expense',k),r2(v)]);sum.push(['支出合計',r2(c.tx)],[],[c.net<0?'本期虧損':'本期純利',r2(c.net)],[],['固定資產購置',r2(c.capex)],...so(c.capx,'expense').map(([k,v])=>['  '+catLab('expense',k),r2(v)]),[],['資金往來（不計入損益）','']);
   for(const [k,v] of so(c.tr,'transfer'))sum.push(['  '+catLab('transfer',k),r2(v)]);sum.push([],['董事代付合計（公司欠董事）',r2(c.td)],['未附單據筆數',c.miss.length],[],['備註','此為管理用摘要，最終帳目以會計師編製為準。']);
-  const W=[10,11,9,8,16,22,24,14,12,6,12,8,12,6,40,20];
+  const W=[10,11,9,8,16,22,24,14,12,14,6,12,8,12,6,40,20];
   add('摘要',sum,[34,18]);
   add('全部明細',[COLS,...c.es.map(rowOf)],W);
   add('收入',[COLS,...c.es.filter(e=>e.type==='income').map(rowOf)],W);
@@ -594,6 +706,11 @@ async function xlsx(c){
   add('董事代付',[COLS,...c.dir.map(rowOf)],W);
   add('未附單據',[COLS,...c.miss.map(rowOf)],W);
   add('科目表',[['類型','科目編號','會計科目','備註','期內港幣金額'],...Object.entries(CATS).flatMap(([t,a])=>a.map(o=>[TYPE[t],o.c,o.n,o.x?'資本性支出，不計入損益':t==='transfer'?'不計入損益':'',r2(c.es.filter(e=>e.type===t&&e.cat===o.n).reduce((x,e)=>x+hkdOf(e),0))]))],[10,10,24,22,14]);
+  {const B=bsheet(c);add('資產負債表',[['資產負債表（港幣）',''],['截至',c.to],[],['資產',''],...B.A.map(([n,v])=>['  '+n,r2(v)]),['資產合計',r2(B.ta)],[],['負債',''],...B.L.map(([n,v])=>['  '+n,r2(v)]),['負債合計',r2(B.tl)],[],['資產淨值',r2(B.ta-B.tl)],[],['權益',''],...B.E.map(([n,v])=>['  '+n,r2(v)]),['權益合計',r2(B.te)],[],['備註','由成立日起累計，未計折舊及利得稅。']],[30,16])}
+  {const H=['戶口','日期','編號','對方','說明','存入','支出','結餘'],rows=[H];for(const a of CASHA){const l=c.L[a];if(!l.rows.length&&Math.abs(l.close)<.005&&!['bank','cash'].includes(a))continue;const s=a==='card'?-1:1;rows.push([ACC[a][0],c.p.f||'','','期初結餘','','','',r2(s*l.open)]);for(const r of l.rows)rows.push([ACC[a][0],r.d,r.e.no||'',r.e.party||'',r.e.desc||r.e.cat||'',s*r.v>0?r2(s*r.v):'',s*r.v<0?r2(-s*r.v):'',r2(s*r.run)]);rows.push([ACC[a][0],c.to,'','期末結餘','','','',r2(s*l.close)],[])}add('銀行及現金',rows,[16,11,9,20,24,12,12,12])}
+  {const H=['類別','日期','編號','對方','說明','金額','已過天數'],rows=[H];for(const [lab,a] of [['應收帳款',c.arL],['應付帳款',c.apL]])for(const r of a)rows.push([lab,r.e.date,r.e.no||'',r.e.party||'',r.e.desc||r.e.cat||'',r2(r.v),days(r.e.date,c.to)]);add('應收應付',rows,[10,11,9,22,24,12,10])}
+  {const d=c.L.dir,rows=[['日期','編號','會計科目','說明','公司欠董事增加','減少','結欠（正數=公司欠董事）'],[c.p.f||'','','','期初結欠','','',r2(-d.open)]];for(const r of d.rows)rows.push([r.d,r.e.no||'',r.e.cat||'',r.e.desc||r.e.party||'',r.v<0?r2(-r.v):'',r.v>0?r2(r.v):'',r2(-r.run)]);rows.push([c.to,'','','期末結欠','','',r2(-d.close)]);add('董事往來',rows,[11,9,18,26,14,12,18])}
+  {const rows=[['類型','科目編號','會計科目','日期','編號','對方','說明','港幣金額','累計']];for(const g of c.gl){for(const r of g.rows)rows.push([TYPE[g.t],codeOf(g.t,g.k),g.k,r.e.date,r.e.no||'',r.e.party||'',r.e.desc||'',r2(r.v),r2(r.run)]);rows.push(['','',g.k+' 合計','','','','',r2(g.tot),''],[])}add('分類帳',rows,[8,9,20,11,9,20,24,12,12])}
   add('公司文件清單',[['類型','日期','備註','檔名'],...docs.map(d=>[d.kind||'',d.date||'',d.note||'',d.file?`${safe(d.kind)}_${safe(d.file.name)}`:''])],[22,12,30,40]);
   return X.write(wb,{bookType:'xlsx',type:'array'});
 }
