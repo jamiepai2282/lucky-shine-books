@@ -1,0 +1,65 @@
+# 定期向 Supabase 資料庫發出少量查詢，避免免費專案因一週使用量太低而被自動暫停。
+# 只使用 config.js 內本來就公開的 publishable key，讀不到任何帳目。
+# 失敗時 GitHub 會顯示紅色交叉；若資料庫已被暫停，要到 Supabase 按 Resume。
+name: Keep database awake
+
+on:
+  schedule:
+    - cron: "23 */6 * * *" # 每 6 小時一次
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/keep-database-awake.yml
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Query the database
+        run: |
+          url=$(sed -n 's/.*supabaseUrl: *"\([^"]*\)".*/\1/p' config.js)
+          key=$(sed -n 's/.*supabaseKey: *"\([^"]*\)".*/\1/p' config.js)
+          [ -n "$url" ] && [ -n "$key" ] || { echo "::error::config.js 缺少 Supabase 設定"; exit 1; }
+
+          # check <名稱> <路徑> <預期狀態碼> <回應須包含的文字>
+          check() {
+            for attempt in 1 2 3 4 5; do
+              code=$(curl -sS -m 30 -o body.txt -w '%{http_code}' -H "apikey: $key" "$url/$2") || code=000
+              if [ "$code" = "$3" ] && grep -qF "$4" body.txt; then
+                echo "$1: OK ($code)"
+                return 0
+              fi
+              echo "$1: attempt $attempt got $code: $(head -c 300 body.txt 2>/dev/null)"
+              [ "$attempt" = 5 ] || sleep 30
+            done
+            echo "::error::$1 沒有回應，資料庫可能已被暫停"
+            return 1
+          }
+
+          for round in 1 2 3; do
+            # 未登入，所以看不到任何檔案空間，正常回應是空清單
+            check storage storage/v1/bucket 200 '[]'
+            # 未登入不可讀帳目：42501 是 Postgres 本身的「權限不足」，證明查詢已到達資料庫
+            check records 'rest/v1/records?select=id&limit=1' 401 '42501'
+            sleep 5
+          done
+
+  # 公開儲存庫 60 天沒有更新，GitHub 會停用排程；重新啟用一次可重設計時。
+  keep-schedule:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Re-enable this workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/keep-database-awake.yml/enable"
