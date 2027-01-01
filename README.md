@@ -36,7 +36,7 @@
 
 ## 注意事項
 
-- **免費 Supabase 專案如果連續 7 日沒有使用會被暫停**，資料不會刪除，到 Supabase 網站按 Restore 就可以恢復。經常記帳的話不會遇到。詳情：<https://supabase.com/docs/guides/platform/free-project-pausing>
+- **免費 Supabase 專案如果一週內使用量太低會被暫停**。`.github/workflows/keep-database-awake.yml` 會每 6 小時自動查詢資料庫幾次，減低被暫停的機會（在 GitHub 的 **Actions** 頁可查看結果）。萬一仍被暫停，資料不會刪除，到 Supabase 網站按 Resume project 就可以恢復。詳情：<https://supabase.com/docs/guides/platform/free-project-pausing>
 - 免費額度：資料庫 500 MB、檔案 1 GB。單據相片會自動壓縮，一般可存數千張。
 - 建議每季在「報表」下載一次全套 ZIP 作備份。香港公司的帳目和單據一般需要保存 7 年。
 - 雲端版沒有「AI 讀取單據」功能（那需要 Claude 帳戶），其他功能和 Claude 版本相同。
